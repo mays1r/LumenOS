@@ -1,0 +1,24 @@
+/* Keep the system palette for partition warnings, maps and password validation. */
+QWidget { font-family: Inter, sans-serif; }
+QPushButton {
+    color: #172b48;
+    background-color: #e1ebfa;
+    border: 1px solid #b7cbe2;
+    border-radius: 7px;
+    padding: 5px 12px;
+    min-height: 18px;
+    font-weight: 500;
+}
+QPushButton:hover { background: #cbe6ff; border-color: #7dabe2; }
+QPushButton:pressed, QPushButton:checked { background: #b7dcff; }
+QPushButton:focus { border-color: #195b98; }
+QPushButton:disabled { color: #76889d; background: #eaeef3; border-color: #d1dbe5; }
+QProgressBar {
+    border-radius: 5px;
+    border: 1px solid #9db4cf;
+    background: #dce9f7;
+    color: #0d2944;
+    text-align: center;
+    min-height: 14px;
+}
+QProgressBar::chunk { border-radius: 5px; background-color: #80c6ff; }

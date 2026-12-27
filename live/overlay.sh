@@ -28,7 +28,16 @@ chmod -R a+rX,go-w "$stage/opt/lumenos"
 install -m755 live/lumen-live "$stage/usr/local/bin/"
 install -m755 live/prepare "$stage/usr/local/lib/lumen-live/"
 install -m644 live/lumen-welcome.desktop "$stage/usr/share/applications/"
+branding="$stage/usr/share/calamares/branding/lumen"
+install -dm755 "$branding"
+install -m644 live/branding/{branding.desc,*.qml,stylesheet.qss} assets/lumen.svg assets/coast.png "$branding/"
+install -m644 assets/lumen.png "$branding/aurora.png"
+install -m644 sddm/night.png "$branding/tide.png"
 install -m644 live/lumen-prepare.service "$stage/etc/systemd/system/"
+# The distribution's DRM generator enters emergency mode after 60 seconds.
+# A slow USB stick or an emulated GPU can reach that cutoff while udev is
+# still loading modules. The target still completes as soon as DRM is ready.
+install -Dm644 live/drm-timeout.conf "$stage/etc/systemd/system/drm-module-load.target.d/60-lumen.conf"
 ln -sfn ../lumen-prepare.service "$stage/etc/systemd/system/multi-user.target.wants/"
 for file in etc/plasmalogin.conf etc/plasmalogin.conf.d/autologin.conf; do
     grep -qx Session=plasma.desktop "$base/$file"

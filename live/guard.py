@@ -2,6 +2,7 @@
 
 import json
 import os
+import subprocess
 import time
 from pathlib import Path
 
@@ -13,7 +14,7 @@ def check(msg, wait=time.sleep):
         try:
             if any(o.get("logical") for o in json.loads(msg("-j", "outputs")).values()):
                 return True
-        except (OSError, ValueError, RuntimeError):
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
             # A transport error alone is not evidence that the display failed.
             return True
     return False

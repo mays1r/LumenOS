@@ -23,6 +23,7 @@ EXCLUDES = (
     "/root/*",
     "/opt/lumenos*",
     "/usr/local/*",
+    "/usr/share/calamares/branding/lumen",
     "/usr/share/applications/lumen-welcome.desktop",
     "/usr/share/wayland-sessions/lumenos.desktop",
     "/etc/lumen-live",
@@ -112,6 +113,7 @@ def compose(modules):
 
     welcome = modules["welcome"]
     welcome.pop("geoip", None)
+    welcome.update(showSupportUrl=False, showKnownIssuesUrl=False)
     welcome["requirements"] = {
         "requiredStorage": 30.0,
         "requiredRam": 2.0,
@@ -229,7 +231,7 @@ def compose(modules):
             },
             {"show": ["finished"]},
         ],
-        "branding": "cachyos",
+        "branding": "lumen",
         "prompt-install": True,
         "dont-chroot": False,
         "oem-setup": False,
@@ -241,11 +243,24 @@ def compose(modules):
     return result
 
 
-def verify(rootfs):
+def verify(rootfs, progress=None):
     expected = rootfs.with_suffix(".sha512").read_text().split()[0]
+    digest = hashlib.sha512()
+    last = -1
     with rootfs.open("rb") as f:
-        if hashlib.file_digest(f, "sha512").hexdigest() != expected:
-            raise ValueError("Файл системы на носителе повреждён")
+        total = os.fstat(f.fileno()).st_size
+        if total == 0:
+            raise ValueError("Образ системы пуст")
+        while block := f.read(2**20):
+            digest.update(block)
+            value = min(99, 100 * f.tell() // total)
+            if progress is not None and value != last:
+                progress(value)
+                last = value
+    if digest.hexdigest() != expected:
+        raise ValueError("Файл системы на носителе повреждён")
+    if progress is not None:
+        progress(100)
 
 
 def write_file(path, data, mode):
@@ -266,7 +281,7 @@ def main():
     version = subprocess.check_output(["pacman", "-Q", "cachyos-calamares"], text=True)
     if version.strip() != "cachyos-calamares 3.4.2-8":
         raise SystemExit(71)
-    verify(ROOTFS)
+    verify(ROOTFS, lambda percent: print(f"LUMEN-SHA512 {percent}", flush=True))
     layout = compose(
         {
             key: yaml.safe_load((CONF / f"modules/{key}.conf").read_text())

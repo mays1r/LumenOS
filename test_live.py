@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -247,6 +248,8 @@ menuentry "Legacy" {
         self.assertEqual(snooze.call_count, 2)
         self.assertFalse(guard.check(Mock(return_value="{}"), Mock()))
         self.assertTrue(guard.check(Mock(side_effect=OSError()), Mock()))
+        busy = Mock(side_effect=subprocess.TimeoutExpired("niri msg", 4))
+        self.assertTrue(guard.check(busy, Mock()))
 
     def test_lock_file(self):
         seen = set()

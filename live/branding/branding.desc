@@ -1,0 +1,28 @@
+---
+componentName: lumen
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1100px,520px
+windowPlacement: center
+sidebar: qml,bottom
+navigation: widget
+strings:
+    productName: LumenOS
+    shortProductName: LumenOS
+    version: "1.0 RC"
+    shortVersion: "1.0"
+    versionedName: "LumenOS на базе CachyOS"
+    shortVersionedName: "LumenOS"
+    bootloaderEntryName: "CachyOS"
+images:
+    productLogo: "lumen.svg"
+    productIcon: "lumen.svg"
+    productWelcome: "aurora.png"
+style:
+    SidebarBackground: "#101c32"
+    SidebarText: "#ccdcf3"
+    SidebarTextCurrent: "#101c32"
+    SidebarBackgroundCurrent: "#a8dcff"
+slideshow: "show.qml"
+slideshowAPI: 2

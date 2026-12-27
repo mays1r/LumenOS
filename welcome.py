@@ -150,7 +150,10 @@ class Welcome(W.QWidget):
         controls.addWidget(self.go)
         line.addWidget(footer)
         self.proc = C.QProcess(self)
-        self.proc.setProcessChannelMode(C.QProcess.ProcessChannelMode.ForwardedChannels)
+        self.proc.setProcessChannelMode(
+            C.QProcess.ProcessChannelMode.ForwardedErrorChannel
+        )
+        self.proc.readyReadStandardOutput.connect(self.read_progress)
         self.proc.finished.connect(self.finished)
         self.proc.errorOccurred.connect(self.failed)
         G.QShortcut(G.QKeySequence("Esc"), self, activated=self.close)
@@ -166,6 +169,25 @@ class Welcome(W.QWidget):
     def ready(self, enabled):
         self.methods.setEnabled(enabled)
         self.go.setEnabled(enabled)
+
+    def read_progress(self):
+        # Only report verified byte counts from the local media verifier.
+        # Other launcher output and installer diagnostics stay out of the UI.
+        while self.proc.canReadLine():
+            line = bytes(self.proc.readLine()).strip()
+            key, _, value = line.partition(b" ")
+            if (
+                key != b"LUMEN-SHA512"
+                or len(value) > 3
+                or not value.isdigit()
+                or int(value) > 100
+            ):
+                continue
+            self.info.setText(
+                "Проверка завершена. Открываю мастер установки…"
+                if int(value) == 100
+                else f"Проверяю файлы на носителе…   {int(value)} %"
+            )
 
     def install(self):
         local = self.methods.currentData() == "local"

@@ -126,6 +126,7 @@ def compose(
     ):
         raise ValueError("Нет безопасного места для установки сеанса LumenOS")
     steps.insert(steps.index(insert), "shellprocess@lumen")
+    settings["branding"] = "lumen"
     settings["prompt-install"] = True
     extra = {}
     if welcome is not None:
@@ -139,6 +140,7 @@ def compose(
             raise ValueError("Неизвестные требования Calamares")
         start["config"] = "lumen-welcome.conf"
         welcome.pop("geoip", None)
+        welcome.update(showSupportUrl=False, showKnownIssuesUrl=False)
         extra["modules/lumen-welcome.conf"] = welcome
     return {
         **extra,

@@ -8,12 +8,13 @@ socket="${WAYLAND_DISPLAY:?}"
 if [[ $socket != /* ]]; then socket="$XDG_RUNTIME_DIR/$socket"; fi
 [[ -S $socket && -O $socket && $socket == "$XDG_RUNTIME_DIR/"* ]] || exit 68
 umask 077
-exec >"$HOME/cachy-install.log" 2>&1
+exec 3>&1 >"$HOME/cachy-install.log" 2>&1
 umask 022
-sudo /usr/local/lib/lumen-live/offline || {
+sudo /usr/local/lib/lumen-live/offline >&3 || {
     code=$?
     if (( code == 71 || code == 66 )); then exit "$code"; fi
     exit 70
 }
+exec 3>&-
 exec sudo /usr/bin/env WAYLAND_DISPLAY="$socket" QT_QPA_PLATFORM=wayland \
     LANG=ru_RU.UTF-8 /usr/bin/calamares -D6
