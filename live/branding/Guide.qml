@@ -42,6 +42,7 @@ Rectangle {
         anchors.fill: parent
         source: guide.current.picture
         asynchronous: true
+        retainWhileLoading: true
         cache: false
         sourceSize.width: Math.min(Math.max(parent.width, 960), 1680)
         fillMode: Image.PreserveAspectCrop

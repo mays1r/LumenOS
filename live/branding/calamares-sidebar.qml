@@ -8,7 +8,7 @@ Rectangle {
     color: "#101c32"
     implicitHeight: 44
     height: 44
-    width: parent.width
+    width: parent ? parent.width : implicitWidth
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 9

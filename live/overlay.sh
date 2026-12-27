@@ -38,6 +38,7 @@ install -m644 live/lumen-prepare.service "$stage/etc/systemd/system/"
 # A slow USB stick or an emulated GPU can reach that cutoff while udev is
 # still loading modules. The target still completes as soon as DRM is ready.
 install -Dm644 live/drm-timeout.conf "$stage/etc/systemd/system/drm-module-load.target.d/60-lumen.conf"
+install -Dm644 live/clock-live.conf "$stage/etc/systemd/system/systemd-time-wait-sync.service.d/60-lumen.conf"
 ln -sfn ../lumen-prepare.service "$stage/etc/systemd/system/multi-user.target.wants/"
 for file in etc/plasmalogin.conf etc/plasmalogin.conf.d/autologin.conf; do
     grep -qx Session=plasma.desktop "$base/$file"

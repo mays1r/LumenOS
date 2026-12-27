@@ -79,8 +79,14 @@ seed)
     ;;
 desktop)
     /usr/local/lib/lumen-live/deploy "$root"
-    systemctl --root="$root" enable sddm.service systemd-timesyncd.service
+    # The Live unit tree (including its insecure autologin) was excluded.
+    # Restore normal virtual consoles for recovery, without enabling SSH.
+    systemctl --root="$root" enable sddm.service getty@.service \
+        systemd-timesyncd.service systemd-userdbd.socket remote-fs.target \
+        power-profiles-daemon.service ananicy-cpp.service cachyos-iw-set-regdomain.path
     systemctl --root="$root" set-default graphical.target
+    install -Dm644 /opt/lumenos/live/drm-timeout.conf \
+        "$root/etc/systemd/system/drm-module-load.target.d/60-lumen.conf"
     inside install -d -o sddm -g sddm -m750 /var/lib/sddm
     printf '[Last]\nSession=/usr/share/wayland-sessions/lumenos.desktop\n' > "$root/var/lib/sddm/state.conf"
     inside chown sddm:sddm /var/lib/sddm/state.conf
@@ -98,6 +104,10 @@ check)
     done
     grep -q 'vmlinuz-linux-cachyos' "$root/boot/grub/grub.cfg" || fail 'GRUB не нашёл ядро'
     [[ $(readlink "$root/etc/systemd/system/display-manager.service") == */sddm.service ]] || fail 'Не подключён SDDM'
+    [[ $(readlink "$root/etc/systemd/system/autovt@.service") == */getty@.service ]] || fail 'Нет входа через TTY'
+    for unit in NetworkManager.service bluetooth.service getty@tty1.service power-profiles-daemon.service ananicy-cpp.service; do
+        systemctl --root="$root" is-enabled --quiet "$unit" || fail "Не подключена служба $unit"
+    done
     if grep -qs '^liveuser:' "$root/etc/passwd" || grep -qs '^[^:]*::' "$root/etc/shadow"; then
         fail 'Проверь учётные записи'
     fi
