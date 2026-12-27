@@ -14,6 +14,7 @@ import design
 import displays
 import engine as e
 import tide
+import tones
 from display_map import DisplayMap
 
 Qt = C.Qt
@@ -304,7 +305,7 @@ class Sample(W.QFrame):
             x + inset, y + inset, bw - inset * 2, bh - inset * 2, inset * 2, inset * 2
         )
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(G.QColor("#a1dfff"))
+        p.setBrush(G.QColor(self.host.profile["accent"]))
         for offset in (10, 21, 32):
             cx, cy = (offset, y + bh // 2) if edge < 2 else (x + bw // 2, offset)
             p.drawEllipse(C.QPoint(cx, cy), 3, 3)
@@ -938,11 +939,32 @@ class Window(W.QWidget):
             self.accents.addButton(control)
             self.swatches[col] = control
             line.addWidget(control)
+        accent = self.profile["accent"]
+        self.mixed = Swatch(accent, "Свой цвет")
+        self.mixed.setVisible(accent not in design.ACCENTS)
+        self.mixed.setChecked(accent not in design.ACCENTS)
+        self.accents.addButton(self.mixed)
+        line.addWidget(self.mixed)
         layout.addWidget(palette)
+        custom, actions = box(True, gap=6)
+        self.color_code = label(accent.upper(), "key")
+        self.color_code.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        actions.addWidget(self.color_code)
+        actions.addStretch()
+        actions.addWidget(btn("Из обоев", lambda: self.safe(self.match_accent)))
+        actions.addWidget(btn("Свой цвет…", self.pick_accent))
+        self.accents.buttonToggled.connect(
+            lambda button, on: (
+                self.color_code.setText(button.col.upper()) if on else None
+            )
+        )
+        layout.addWidget(custom)
         self.register(
             theme=lambda: self.chosen_theme,
             wallpaper=lambda: self.wall,
-            accent=lambda: next(k for k, v in self.swatches.items() if v.isChecked()),
+            accent=lambda: self.accents.checkedButton().col,
         )
         self.numeric(layout, "Между окнами", "gaps", 0, 36, " px")
         self.numeric(layout, "Радиус углов", "radius", 0, 32, " px")
@@ -965,6 +987,33 @@ class Window(W.QWidget):
         )
         actions.addWidget(self.theme_btn)
         row(layout, "Вход в систему", theme_box, "Lumen Tide  ·  SDDM")
+
+    def use_accent(self, color):
+        value = tones.readable(color)
+        if value in self.swatches:
+            self.swatches[value].setChecked(True)
+        else:
+            self.mixed.col = value
+            self.mixed.setToolTip("Свой цвет " + value.upper())
+            self.mixed.show()
+            self.mixed.setChecked(True)
+            self.mixed.update()
+        self.color_code.setText(value.upper())
+        self.message.setText(
+            "Цвет осветлён для контраста. Нажми «Применить»"
+            if value != color.lower()
+            else "Нажми «Применить», чтобы сохранить цвет"
+        )
+
+    def match_accent(self):
+        path = design.wallpaper({"wallpaper": self.wall, "theme": self.chosen_theme})
+        self.use_accent(tones.wallpaper(path))
+
+    def pick_accent(self):
+        value = G.QColor(self.accents.checkedButton().col)
+        color = W.QColorDialog.getColor(value, self, "Свой цвет")
+        if color.isValid():
+            self.use_accent(color.name())
 
     def choose_preset(self, key):
         self.chosen_theme = key

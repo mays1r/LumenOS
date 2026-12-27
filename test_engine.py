@@ -112,6 +112,15 @@ class TestEngine(unittest.TestCase):
         self.assertEqual(e.instance_dir(root, e.HOME), e.HOME)
         self.assertNotEqual(e.instance_dir(self.base / "b", e.HOME), e.HOME)
 
+    def test_session_icons(self):
+        e.apply(e.DEFAULT, isolated=True)
+        share = e.HOME / "share"
+        for name in ("lumen-start", "lumen-quick", "lumen-settings"):
+            entry = share / "applications" / (name + ".desktop")
+            self.assertIn(f"Icon={name}\n", entry.read_text())
+            icon = share / "icons/hicolor/scalable/apps" / (name + ".svg")
+            self.assertIn("<svg", icon.read_text())
+
     def test_nimb(self):
         for edge in e.EDGES:
             e.apply(e.DEFAULT | {"edge": edge, "nimb": True}, isolated=True)

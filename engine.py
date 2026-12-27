@@ -595,6 +595,7 @@ def bar(reload=False, stop=False):
 
 
 def desktop_entry(target=None, terminal=False):
+    icon = "lumen-settings" if target else "preferences-system"
     target = target or DATA.parent / "applications/lumen-settings.desktop"
     command = str(ROOT / "lumen").replace("%", "%%")
     if any(c in command for c in ('"', "\\", "$", "`", "\n")):
@@ -625,7 +626,7 @@ Type=Application
 Name=LumenOS Settings
 Name[ru]=Настройки LumenOS
 Exec="{command}"
-Icon=preferences-system
+Icon={icon}
 StartupWMClass=lumen-settings
 Categories=Settings;
 ''',
@@ -636,9 +637,18 @@ def private_entries():
     # niri emits app IDs, which Waybar resolves to XDG desktop entries.
     target = HOME / "share/applications"
     command = str(ROOT / "lumen").replace("%", "%%")
+    icons = HOME / "share/icons/hicolor/scalable/apps"
+    for name, source in (
+        ("lumen-settings", "controls"),
+        ("lumen-quick", "panel"),
+        ("lumen-start", "lumen"),
+    ):
+        atomic(
+            icons / (name + ".svg"), (ROOT / "assets" / (source + ".svg")).read_text()
+        )
     for app_id, name, icon, action in (
-        ("lumen-start", "Пуск", "start-here", "menu"),
-        ("lumen-quick", "Быстрые настройки", "preferences-system", "quick"),
+        ("lumen-start", "Пуск", "lumen-start", "menu"),
+        ("lumen-quick", "Быстрые настройки", "lumen-quick", "quick"),
         ("lumen-note-editor", "Заметка", "accessories-text-editor", "settings halo"),
     ):
         atomic(

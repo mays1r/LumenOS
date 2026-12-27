@@ -3,6 +3,8 @@
 import re
 from pathlib import Path
 
+import tones
+
 ROOT = Path(__file__).resolve().parent
 THEMES = {
     "lumen": ("Северное сияние", "assets/lumen.png", "#a8dcff"),
@@ -118,6 +120,8 @@ def templates(p):
 
 
 def validate(p):
+    if tones.readable(p["accent"]) != p["accent"]:
+        raise ValueError("Слишком тёмный или некорректный акцент")
     if p["notify_position"] not in (
         "top-right",
         "bottom-right",
@@ -136,7 +140,6 @@ def validate(p):
         raise ValueError("Выбери разное время начала и конца ночного света")
     if (
         p["theme"] not in THEMES
-        or p["accent"] not in ACCENTS
         or p["shell"] not in ("fish", "system")
         or p["nimb_side"] not in ("auto", "top", "bottom")
         or p["desk_side"] not in ("left", "right")
