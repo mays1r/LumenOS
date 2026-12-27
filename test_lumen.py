@@ -170,7 +170,7 @@ class Profiles(unittest.TestCase):
         self.assertIn("660", lifecycle.idle_args(p))
         with patch.dict(os.environ, {"LUMEN_LIVE": "1"}):
             self.assertNotIn("idle", lifecycle.managed(p))
-            self.assertIn("open-maximized true", e.kdl(p))
+            self.assertIn("open-fullscreen true", e.kdl(p))
 
     def test_night(self):
         p = e.resolve({})

@@ -99,6 +99,10 @@ def templates(p):
         "HEX": p["accent"][1:],
         "KITTY_SIZE": str(p["kitty_size"]),
         "OPACITY": str(p["kitty_alpha"] / 100),
+        "NOTIFY_POSITION": p["notify_position"],
+        "NOTIFY_VISIBLE": str(p["notify_visible"]),
+        "NOTIFY_TIMEOUT": str(p["notify_seconds"] * 1000),
+        "NOTIFY_HISTORY": str(p["notify_history"]),
     }
     for filename in (
         "kitty.conf",
@@ -114,6 +118,13 @@ def templates(p):
 
 
 def validate(p):
+    if p["notify_position"] not in (
+        "top-right",
+        "bottom-right",
+        "top-left",
+        "bottom-left",
+    ):
+        raise ValueError("Проверь положение уведомлений")
     if p["night_mode"] not in ("off", "auto", "on"):
         raise ValueError("Проверь режим ночного света")
     for key in ("sunrise", "sunset"):
@@ -138,6 +149,9 @@ def validate(p):
         ("animation_speed", 50, 200),
         ("blur_passes", 1, 5),
         ("lock_minutes", 0, 180),
+        ("notify_visible", 1, 6),
+        ("notify_seconds", 1, 60),
+        ("notify_history", 0, 50),
         ("temperature", 2200, 6000),
     ):
         if type(p[key]) is not int or not low <= p[key] <= high:

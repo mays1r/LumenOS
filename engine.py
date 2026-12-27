@@ -236,7 +236,7 @@ window-rule {{
         content += """
 window-rule {
     match app-id=r#"(?i)^((io|org)[.]calamares[.])?calamares$"#
-    open-maximized true
+    open-fullscreen true
 }
 """
     return content + displays.kdl(p["outputs"])

@@ -154,6 +154,31 @@ def compose(
     }
 
 
+def configure_keys(settings, upstream):
+    """Allow key imports on slower machines without changing package policy."""
+    matches = [
+        record
+        for record in settings["instances"]
+        if record.get("id") == "initialize_pacman"
+        and record.get("module") == "shellprocess"
+        and record.get("config") == "shellprocess_initialize_pacman.conf"
+    ]
+    imports = [
+        item
+        for item in upstream["script"]
+        if isinstance(item, dict)
+        and item.get("command") == "bash /etc/calamares/scripts/create-pacman-keyring"
+    ]
+    if len(matches) != 1 or len(imports) != 1 or upstream.get("dontChroot") is not True:
+        raise ValueError("Неизвестная подготовка ключей CachyOS")
+    # shellprocess otherwise defaults to 30 seconds for this command.
+    # Keep a longer upstream timeout, and keep '0' (no limit) if specified.
+    if 0 < imports[0].get("timeout", upstream.get("timeout", 30)) < 900:
+        imports[0]["timeout"] = 900
+    matches[0]["config"] = "lumen-keys.conf"
+    return upstream
+
+
 def configure(source, dest, project, cpu, gpu):
     files = [
         source / "settings_online.conf",
@@ -173,6 +198,13 @@ def configure(source, dest, project, cpu, gpu):
         gpu,
         yaml.safe_load((dest / "modules/welcome_online.conf").read_text()),
     )
+    keys = configure_keys(
+        result["settings.conf"],
+        yaml.safe_load(
+            (dest / "modules/shellprocess_initialize_pacman.conf").read_text()
+        ),
+    )
+    result = {"modules/lumen-keys.conf": keys, **result}
     # settings.conf references the new modules only after all were written.
     for name, data in result.items():
         target = dest / name

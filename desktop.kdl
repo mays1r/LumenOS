@@ -35,6 +35,7 @@ binds {
 @APP_KEYS@
     Mod+A hotkey-overlay-title="Быстрые настройки" { spawn "@ROOT@/lumen" "quick"; }
     Mod+N hotkey-overlay-title="Нимб" { spawn "@ROOT@/lumen" "nimb"; }
+    Mod+M hotkey-overlay-title="Уведомления" { spawn "@ROOT@/lumen" "settings" "alerts"; }
     Mod+D hotkey-overlay-title="Быстрый поиск" { spawn "@ROOT@/lumen" "search"; }
     Mod+Shift+V hotkey-overlay-title="История буфера" { spawn "@ROOT@/lumen" "clipboard"; }
     Mod+Shift+I hotkey-overlay-title="Оформление" { spawn "@ROOT@/lumen" "settings" "style"; }

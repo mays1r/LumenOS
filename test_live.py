@@ -59,6 +59,37 @@ def profile():
 
 @unittest.skipIf(configure is None, "Install python-yaml for Calamares profiles")
 class Installer(unittest.TestCase):
+    def test_key_import_is_preserved_and_has_its_own_timeout(self):
+        for timeout, expected in [(None, 900), (0, 0), (30, 900), (3600, 3600)]:
+            settings = profile()
+            init = {
+                "id": "initialize_pacman",
+                "module": "shellprocess",
+                "config": "shellprocess_initialize_pacman.conf",
+            }
+            settings["instances"].append(init)
+            update = {
+                "command": "bash /etc/calamares/scripts/update-mirrorlist",
+                "timeout": 3600,
+            }
+            command = "bash /etc/calamares/scripts/create-pacman-keyring"
+            keys = {"command": command, "verbose": True}
+            if timeout is not None:
+                keys["timeout"] = timeout
+            module = {"script": [update.copy(), keys, "cp files"], "dontChroot": True}
+            result = configure.configure_keys(settings, module)
+            self.assertEqual(
+                result["script"],
+                [
+                    update,
+                    {"command": command, "verbose": True, "timeout": expected},
+                    "cp files",
+                ],
+            )
+            self.assertEqual(init["config"], "lumen-keys.conf")
+        with self.assertRaises(ValueError):
+            configure.configure_keys(profile(), {"script": [], "dontChroot": True})
+
     def compose(self, settings, cpu=True, gpu=True):
         return configure.compose(
             settings,

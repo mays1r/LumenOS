@@ -18,6 +18,7 @@ from display_map import DisplayMap
 
 Qt = C.Qt
 ICONS = {
+    "alerts": "M4 17h16l-2-3V9a6 6 0 0 0-12 0v5z M10 20q2 3 4 0 M12 2v1",
     "halo": "M2 12a10 6 0 1 0 20 0a10 6 0 1 0 -20 0 M8 12h8",
     "term": "M3 4h18v16H3z M7 9l3 3-3 3 M13 15h4",
     "privacy": "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4 M12 15v2",
@@ -486,6 +487,12 @@ class Window(W.QWidget):
             ),
             ("term", "Терминал", self.terminal, "kitty fish консоль шрифт"),
             (
+                "alerts",
+                "Уведомления",
+                self.alerts,
+                "центр история сообщения оповещения не беспокоить тишина mako",
+            ),
+            (
                 "privacy",
                 "Блокировка",
                 self.privacy,
@@ -635,6 +642,7 @@ class Window(W.QWidget):
                 "style": "Выбери обои и акцент, затем нажми «Применить»",
                 "app": "Изменения ярлыков и автозапуска сохраняются по кнопке «Применить»",
                 "sound": "Звук и подключения общие для пользователя",
+                "alerts": "История хранится в памяти до выхода из сеанса",
             }.get(name, "Изменения применяются к этому разделу")
         )
 
@@ -1001,6 +1009,34 @@ class Window(W.QWidget):
             ("Вставить текст", "Ctrl + Shift + V"),
         ]:
             row(layout, s, label(cmd, "key"))
+
+    def alerts(self, layout):
+        from alerts import Inbox
+
+        self.inbox = Inbox()
+        layout.addWidget(self.inbox)
+        self.option(
+            layout,
+            "Положение",
+            "notify_position",
+            [
+                ("top-right", "Вверху справа"),
+                ("top-left", "Вверху слева"),
+                ("bottom-right", "Внизу справа"),
+                ("bottom-left", "Внизу слева"),
+            ],
+        )
+        self.numeric(layout, "Время показа по умолчанию", "notify_seconds", 1, 60, " с")
+        self.numeric(layout, "Одновременно на экране", "notify_visible", 1, 6)
+        self.numeric(
+            layout, "Размер истории", "notify_history", 0, 50
+        ).setSpecialValueText("Выкл.")
+        info = label(
+            "Приложения могут задать своё время показа. Критические сообщения по умолчанию остаются до закрытия. Чтобы не сохранять новые сообщения, выключи историю.",
+            "hint",
+        )
+        info.setWordWrap(True)
+        layout.addWidget(info)
 
     def privacy(self, layout):
         self.numeric(
@@ -1740,6 +1776,7 @@ class Window(W.QWidget):
             ("Пробел", "Меню приложений"),
             ("A", "Быстрые настройки"),
             ("N", "Нимб и виджеты"),
+            ("M", "Центр уведомлений"),
             ("D", "Быстрый поиск"),
             ("Shift + N", "Подключить Wi-Fi"),
             ("Shift + V", "История буфера обмена"),
