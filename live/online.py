@@ -32,6 +32,7 @@ def launcher(code):
         "main() {",
         """main() {
     [[ -f /etc/lumen-live && -f /opt/lumenos.bundle ]] || exit 66
+    (umask 077; : > "$HOME/cachy-install.log") || exit 66
     exec 9>"${XDG_RUNTIME_DIR:?}/lumen-calamares.lock"
     flock -n 9 || exit 67""",
     )

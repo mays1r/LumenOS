@@ -37,6 +37,9 @@ done
 sed 's@/usr/local/bin/lumenos-session@/usr/local/bin/lumen-live@g' \
     session/lumenos.desktop > "$stage/usr/share/wayland-sessions/lumenos.desktop"
 install -m755 live/configure.py "$stage/usr/local/lib/lumen-live/configure"
+install -m755 live/offline.py "$stage/usr/local/lib/lumen-live/offline"
+install -m755 live/local-target "$stage/usr/local/lib/lumen-live/"
+install -m755 live/lumen-install-local "$stage/usr/local/bin/"
 install -m755 live/deploy "$stage/usr/local/lib/lumen-live/"
 python3 live/online.py "$base/online.sh" "$stage/usr/local/bin/lumen-install-online"
 # This passwordless, ephemeral desktop has no need for an SSH server.

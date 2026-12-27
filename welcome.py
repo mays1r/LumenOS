@@ -17,7 +17,7 @@ class Horizon(W.QWidget):
     def __init__(self):
         super().__init__()
         self.photo = G.QPixmap(str(e.ROOT / "assets/lumen.png"))
-        self.small = W.QApplication.primaryScreen().geometry().height() < 680
+        self.small = W.QApplication.primaryScreen().geometry().height() < 715
         self.setFixedHeight(82 if self.small else 169)
 
     def paintEvent(self, _event):
@@ -96,6 +96,7 @@ class Welcome(W.QWidget):
         desc.setWordWrap(True)
         line.addWidget(desc)
         shortcuts, items = box(True, "card", 13, 6)
+        shortcuts.setMinimumHeight(72)
         for key, title in (
             ("Win + Пробел", "Пуск"),
             ("Win + A", "Управление"),
@@ -129,12 +130,19 @@ class Welcome(W.QWidget):
                 )
             )
         line.addWidget(links)
+        self.methods = W.QComboBox()
+        self.methods.setAccessibleName("Способ установки")
+        self.methods.addItem("С носителя    ·    без интернета", "local")
+        self.methods.addItem("Из сети    ·    свежие пакеты CachyOS", "online")
+        line.addWidget(self.methods)
         self.info = label(
-            "Для установки LumenOS понадобится интернет. Перед разметкой сохрани резервную копию важных файлов.",
+            "",
             "hint",
         )
         self.info.setWordWrap(True)
         line.addWidget(self.info)
+        self.methods.currentIndexChanged.connect(self.describe)
+        self.describe()
         footer, controls = box(True)
         controls.addWidget(btn("Попробовать", self.close))
         controls.addStretch()
@@ -146,9 +154,22 @@ class Welcome(W.QWidget):
         self.proc.finished.connect(self.finished)
         self.proc.errorOccurred.connect(self.failed)
         G.QShortcut(G.QKeySequence("Esc"), self, activated=self.close)
+        self.setMinimumHeight(self.sizeHint().height())
+
+    def describe(self):
+        self.info.setText(
+            "Niri, запасной сеанс Plasma, экран входа Lumen Tide и GRUB с флешки. Рекомендуется от 40 ГБ."
+            if self.methods.currentData() == "local"
+            else "Только Niri и выбранные программы. Нужен интернет. Загрузчик выбирается в мастере."
+        )
+
+    def ready(self, enabled):
+        self.methods.setEnabled(enabled)
+        self.go.setEnabled(enabled)
 
     def install(self):
-        path = "/usr/local/bin/lumen-install-online"
+        local = self.methods.currentData() == "local"
+        path = "/usr/local/bin/lumen-install-" + ("local" if local else "online")
         if (
             os.getenv("LUMEN_LIVE") != "1"
             or not Path("/etc/lumen-live").exists()
@@ -160,27 +181,30 @@ class Welcome(W.QWidget):
             return
         prompt = W.QMessageBox(self)
         prompt.setWindowTitle("Перед установкой")
-        prompt.setText("Открыть установщик LumenOS?")
+        prompt.setText("Установить с носителя?" if local else "Установить из сети?")
         prompt.setInformativeText(
-            "В Calamares уже выбран рабочий стол LumenOS на Niri. Проверь целевой диск и разметку в итоговом окне Calamares. Форматирование удаляет файлы на выбранных разделах."
+            ("Система с носителя требует нового корневого раздела. " if local else "")
+            + "Сохрани резервную копию важных файлов. Проверь диск и разметку в итоговом окне Calamares. Форматирование удаляет файлы на выбранных разделах."
         )
         launch = prompt.addButton("Открыть", W.QMessageBox.ButtonRole.AcceptRole)
         cancel = prompt.addButton("Отмена", W.QMessageBox.ButtonRole.RejectRole)
         prompt.setDefaultButton(cancel)
         prompt.exec()
         if prompt.clickedButton() is launch:
-            self.go.setDisabled(True)
+            self.ready(False)
             self.info.setText(
-                "CachyOS готовит установщик. Загрузка ключей и пакетов может занять несколько минут."
+                "Проверяю файлы на носителе. Это может занять несколько минут."
+                if local
+                else "CachyOS готовит установщик. Загрузка ключей и пакетов может занять несколько минут."
             )
             self.proc.start(path, [])
 
     def failed(self, *_):
-        self.info.setText("Установщик не запустился. Проверь сеть и повтори попытку.")
-        self.go.setEnabled(True)
+        self.info.setText("Установщик не запустился. Проверь файл ~/cachy-install.log.")
+        self.ready(True)
 
     def finished(self, code, *_):
-        self.go.setEnabled(True)
+        self.ready(True)
         self.info.setText(
             {
                 0: "Установщик закрылся.",
@@ -189,6 +213,8 @@ class Welcome(W.QWidget):
                 67: "Установщик уже запущен.",
                 68: "Не удалось открыть окно Wayland. Вернись в пробный сеанс LumenOS.",
                 69: "Не удалось обновить ключи или пакеты CachyOS. Проверь Wi-Fi, дату и доступность зеркал.",
+                70: "Не удалось проверить носитель. Проверь SHA-256 образа и файл ~/cachy-install.log.",
+                71: "В пробном сеансе обновился Calamares. Перезагрузись с флешки для установки без интернета.",
             }.get(
                 code,
                 "Установщик сообщил об ошибке. Проверь подключение и файл ~/cachy-install.log.",

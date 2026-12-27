@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Calamares owns every disk operation. This helper works on its new, mounted
+# root only. It must never be run in a normal installed system.
+set -euo pipefail
+umask 022
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin
+fail() { printf 'LumenOS: %s\n' "$*" >&2; exit 1; }
+[[ $EUID == 0 && $# == 2 && -f /etc/lumen-live && -f /opt/lumenos.bundle ]] || fail 'Только из LumenOS Live'
+root=$(realpath -e "$2")
+[[ $root == /tmp/calamares-root-* && $root == "$2" && $(dirname "$root") == /tmp ]] || fail 'Неверный каталог Calamares'
+mountpoint -q "$root" || fail 'Корень новой системы не смонтирован'
+[[ $(stat -c %d "$root") != "$(stat -c %d /)" ]] || fail 'Выбран корень Live'
+session=/run/lumen-local
+mark=$session/target
+identity=$(stat -c '%d:%i' "$root")
+[[ -d $session/accounts && ! -L $session ]] || fail 'Нет системных учётных записей'
+for item in etc home usr var boot root opt usr/local usr/share var/lib var/lib/pacman etc/systemd etc/sudoers.d etc/pacman.d; do
+    [[ $(realpath -m "$root/$item") == "$root/$item" ]] || fail "Символьная ссылка в $item"
+done
+if [[ $1 == empty ]]; then
+    for item in usr/bin etc/os-release etc/passwd etc/shadow var/lib/pacman/local etc/sudoers etc/lumen-live boot/grub/grub.cfg; do
+        [[ ! -e $root/$item && ! -L $root/$item ]] || fail 'Для автономной установки нужен новый корневой раздел'
+    done
+    printf '%s\n' "$identity" > "$mark"
+    exit 0
+fi
+[[ -f $mark && $(cat "$mark") == "$identity" ]] || fail 'Целевая система изменилась'
+[[ -f $root/etc/os-release && -x $root/usr/bin/pacman ]] || fail 'Неполный образ'
+for item in etc/lumen-live etc/polkit-1/rules.d/49-nopasswd_global.rules etc/systemd/system/getty@tty1.service.d/autologin.conf etc/mkinitcpio.conf.d/archiso.conf etc/ssh/sshd_config.d/10-archiso.conf etc/plasmalogin.conf.d/autologin.conf etc/systemd/system/multi-user.target.wants/lumen-prepare.service; do
+    [[ ! -e $root/$item && ! -L $root/$item ]] || fail "Остался файл Live — $item"
+done
+
+inside() {
+    chroot "$root" /usr/bin/env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/bin \
+        LANG=C.UTF-8 SYSTEMD_OFFLINE=1 "$@"
+}
+
+case $1 in
+seed)
+    chmod 0755 "$root"
+    install -dm700 "$root/root"
+    for file in passwd group shadow gshadow; do
+        [[ ! -e $root/etc/$file && ! -L $root/etc/$file ]] || fail "Неожиданный файл $file"
+        mode=644
+        [[ $file != *shadow ]] || mode=400
+        install -m"$mode" "$session/accounts/$file" "$root/etc/$file"
+    done
+    install -dm750 "$root/etc/sudoers.d"
+    printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$root/etc/sudoers.d/10-lumen-wheel"
+    chmod 440 "$root/etc/sudoers.d/10-lumen-wheel"
+    inside visudo -c
+    inside systemd-sysusers /usr/lib/sysusers.d/sddm.conf
+    install -dm755 "$root/etc/pacman.d/gnupg"
+    chmod 700 "$root/etc/pacman.d/gnupg"
+    # The new system creates its own local trust database and signing key.
+    # Never copy a Live private key, an HTTP proxy or custom test certificates.
+    inside pacman-key --init
+    inside pacman-key --populate archlinux cachyos
+    inside bash /etc/calamares/scripts/detect-architecture /etc/pacman-more.conf
+    install -m644 "$root/etc/pacman-more.conf" "$root/etc/pacman.conf"
+    inside pacman -Rn --noconfirm cachyos-calamares mkinitcpio-archiso
+    for flavour in linux-cachyos linux-cachyos-lts; do
+        found=0
+        for image in "$root"/usr/lib/modules/*/vmlinuz; do
+            [[ -f $image && -f ${image%/*}/pkgbase ]] || continue
+            [[ $(cat "${image%/*}/pkgbase") == "$flavour" ]] || continue
+            install -Dm644 "$image" "$root/boot/vmlinuz-$flavour"
+            found=1
+        done
+        (( found )) || fail "Не найдено ядро $flavour"
+    done
+    inside ldconfig
+    inside glib-compile-schemas /usr/share/glib-2.0/schemas
+    inside gio-querymodules /usr/lib/gio/modules
+    inside update-desktop-database /usr/share/applications
+    inside gtk-update-icon-cache -qf /usr/share/icons/hicolor || true
+    install -dm755 "$root/usr/share/grub/themes/lumen"
+    install -m644 /run/archiso/bootmnt/boot/lumen/* "$root/usr/share/grub/themes/lumen/"
+    ;;
+desktop)
+    /usr/local/lib/lumen-live/deploy "$root"
+    systemctl --root="$root" enable sddm.service systemd-timesyncd.service
+    systemctl --root="$root" set-default graphical.target
+    inside install -d -o sddm -g sddm -m750 /var/lib/sddm
+    printf '[Last]\nSession=/usr/share/wayland-sessions/lumenos.desktop\n' > "$root/var/lib/sddm/state.conf"
+    inside chown sddm:sddm /var/lib/sddm/state.conf
+    install -dm755 "$root/usr/share/sddm/themes/lumen-tide"
+    install -m644 /opt/lumenos/sddm/{night.png,Glyph.qml,Main.qml,metadata.desktop} "$root/usr/share/sddm/themes/lumen-tide/"
+    install -Dm644 /opt/lumenos/sddm/lumen-tide.conf "$root/etc/sddm.conf.d/zz-lumen-tide.conf"
+    ;;
+check)
+    for file in \
+        etc/fstab boot/grub/grub.cfg boot/vmlinuz-linux-cachyos boot/vmlinuz-linux-cachyos-lts \
+        boot/initramfs-linux-cachyos.img boot/initramfs-linux-cachyos-lts.img \
+        usr/share/lumenos/desktop.bundle usr/share/wayland-sessions/lumenos.desktop \
+        usr/bin/niri usr/bin/waybar usr/bin/sddm usr/bin/NetworkManager usr/bin/mako usr/local/bin/lumenos-session; do
+        [[ -s $root/$file ]] || fail "Нет обязательного файла $file"
+    done
+    grep -q 'vmlinuz-linux-cachyos' "$root/boot/grub/grub.cfg" || fail 'GRUB не нашёл ядро'
+    [[ $(readlink "$root/etc/systemd/system/display-manager.service") == */sddm.service ]] || fail 'Не подключён SDDM'
+    if grep -qs '^liveuser:' "$root/etc/passwd" || grep -qs '^[^:]*::' "$root/etc/shadow"; then
+        fail 'Проверь учётные записи'
+    fi
+    if grep -hE '^[[:space:]]*[^#[:space:]].*NOPASSWD:' "$root/etc/sudoers" "$root/etc/sudoers.d/"*; then
+        fail 'Обнаружены правила входа без пароля'
+    fi
+    inside visudo -c
+    mapfile -t packages < /opt/lumenos/session/packages.txt
+    inside pacman -T "${packages[@]}"
+    ;;
+*) fail 'Неизвестный режим' ;;
+esac
