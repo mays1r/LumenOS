@@ -1,0 +1,9 @@
+*.py text eol=lf
+install text eol=lf
+update text eol=lf
+lumen text eol=lf
+browser text eol=lf
+start text eol=lf
+setup text eol=lf
+session/* text eol=lf
+theme text eol=lf

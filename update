@@ -1,0 +1,35 @@
+#!/bin/bash
+set -euo pipefail
+(( EUID != 0 )) || { echo 'Запускай обновление без sudo.'; exit 1; }
+cd "$(dirname "$(realpath "$0")")"
+export GIT_TERMINAL_PROMPT=0
+if [[ ! -e .git ]]; then
+    echo 'Эта копия установлена из архива. Получи новый архив, выйди в другой рабочий стол и переименуй старую папку. Распакуй обновление по прежнему пути и запусти «Установить LumenOS.sh». Профиль хранится отдельно.'
+    exit 1
+fi
+url=$(git remote get-url origin)
+case "$url" in
+    https://github.com/mays1r/LumenOS|https://github.com/mays1r/LumenOS.git|git@github.com:mays1r/LumenOS.git)
+        channel=main ;;
+    *) echo 'Неизвестный источник обновлений. Проверь адрес origin.'; exit 1 ;;
+esac
+[[ $(git branch --show-current) == "$channel" ]] || { echo "Для этого репозитория нужна ветка $channel."; exit 1; }
+[[ -z $(git status --porcelain) ]] || { echo 'Есть локальные изменения. Сохрани их в Git.'; exit 1; }
+if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
+    git -c 'credential.helper=!gh auth git-credential' fetch origin "refs/heads/$channel"
+else
+    git fetch origin "refs/heads/$channel"
+fi
+tip=$(git rev-parse --verify 'FETCH_HEAD^{commit}')
+git merge-base --is-ancestor HEAD "$tip" || { echo "Локальная история отличается от $channel."; exit 1; }
+# Resolve the incoming package and login files before changing the checkout.
+stage=$(mktemp -d)
+trap 'rm -f -- "$stage"/{lumenos-session,lumenos.desktop,packages.txt}; rmdir "$stage"' EXIT
+for file in packages.txt lumenos-session lumenos.desktop; do
+    git show "$tip:session/$file" > "$stage/$file"
+done
+./setup "$stage"
+[[ -z $(git status --porcelain) ]] || { echo 'Во время установки изменились локальные файлы.'; exit 1; }
+git merge --ff-only "$tip"
+./lumen finish-update
+echo 'Готово. Открой настройки заново.'

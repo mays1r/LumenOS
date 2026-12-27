@@ -1,0 +1,129 @@
+#!/bin/bash
+# Run as the user. Only pacman and the two system files need root.
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")"
+source session/ui.sh
+check=0
+if [[ ${1:-} == --check ]]; then
+    check=1
+    shift
+fi
+source_dir=${1:-"$PWD/session"}
+runner=/usr/local/bin/lumenos-session
+entry=/usr/share/wayland-sessions/lumenos.desktop
+fail() { echo "LumenOS: $*" >&2; exit 1; }
+(( EUID != 0 )) || fail 'Запускай установку и обновление без sudo.'
+command -v pacman >/dev/null || fail 'Нужна установленная CachyOS с pacman.'
+mapfile -t packages < "$source_dir/packages.txt"
+(( ${#packages[@]} )) || fail 'Список пакетов пуст.'
+for package in "${packages[@]}"; do
+    [[ $package =~ ^[a-z0-9][a-z0-9+._-]*(\>=[0-9.]+)?$ ]] || fail "Некорректное имя пакета: $package"
+done
+
+# Respect installed providers, including niri-git and alternative keyrings.
+installed=$(pacman -Qq) || fail 'Ошибка чтения списка пакетов.'
+has_any() { grep -qxE "$1" <<< "$installed"; }
+if ! has_any 'plasma-login-manager|plasmalogin|gdm|sddm(-git)?|lightdm|greetd|ly|cosmic-greeter' && [[ ! -e /etc/systemd/system/display-manager.service ]]; then
+    packages+=('sddm>=0.21')
+fi
+if has_any 'pulseaudio|pipewire-media-session'; then
+    fail 'Обнаружена прежняя звуковая система. Настрой PipeWire с WirePlumber в CachyOS перед установкой. LumenOS не будет удалять пакеты.'
+fi
+if ! has_any 'tlp(-pd)?|tuned(-ppd)?|auto-cpufreq(-git)?|system76-power|powerstation'; then
+    packages+=(power-profiles-daemon)
+fi
+if ! pacman -T org.freedesktop.secrets >/dev/null; then
+    packages+=(gnome-keyring)
+fi
+if ! has_any 'alpm_octopi_utils' && pacman -Si octopi >/dev/null 2>&1; then
+    packages+=(octopi)
+fi
+if grep -qE '^vendor_id[[:space:]]*: GenuineIntel' /proc/cpuinfo; then
+    packages+=(intel-ucode sof-firmware linux-firmware-intel)
+fi
+for vendor in /sys/class/drm/card[0-9]*/device/vendor; do
+    if [[ -r $vendor && $(<"$vendor") == 0x8086 ]]; then
+        packages+=(vulkan-intel intel-media-driver libva-utils vulkan-tools)
+        break
+    fi
+done
+
+inspect() {
+    local report status=0 requirement target file
+    missing=()
+    report=$(pacman -T "${packages[@]}") || status=$?
+    if (( status != 0 )); then
+        [[ $status == 127 && -n $report ]] || fail "Ошибка проверки пакетов ($status)."
+        while IFS= read -r requirement; do
+            [[ " ${packages[*]} " == *" $requirement "* ]] || fail 'Неожиданный ответ pacman.'
+            missing+=("${requirement%%>*}")
+        done <<< "$report"
+    fi
+    needs_runner=0
+    needs_entry=0
+    for target in "$runner" "$entry"; do
+        file=$source_dir/${target##*/}
+        [[ -f $file && ! -L $file ]] || fail "Ожидался обычный файл $file"
+        [[ ! -L $target ]] || fail "Проверь ссылку $target"
+        if [[ -e $target ]]; then
+            if [[ ! -f $target ]] || ! cmp -s "$file" "$target"; then
+                fail "Уже есть другой файл $target. Сохрани его и проверь вручную."
+            fi
+        fi
+    done
+    [[ -x $runner ]] || needs_runner=1
+    [[ -r $entry ]] || needs_entry=1
+    changes=$(( ${#missing[@]} + needs_runner + needs_entry ))
+}
+
+inspect
+if (( ! changes )); then
+    echo 'Все зависимости и сеанс LumenOS установлены.'
+    exit 0
+fi
+summary=''
+if (( ${#missing[@]} )); then
+    echo "Нужны пакеты: ${missing[*]}"
+    # Resolve the full transaction without writing to the system or refreshing
+    # just the sync database, which could otherwise cause a partial upgrade.
+    plan=$(pacman -Sp --needed --noconfirm --print-format '%n' "${missing[@]}") ||
+        fail 'Пакеты не найдены или конфликтуют. Выполни полное обновление CachyOS и повтори установку.'
+    [[ -n $plan ]] || fail 'Пустой план установки. Проверь версии в репозиториях.'
+    summary="Пакеты и зависимости ($(wc -l <<< "$plan"))"$'\n'"${missing[*]}"$'\n\n'
+fi
+if (( needs_entry || needs_runner )); then
+    summary+='Добавится сеанс LumenOS в меню входа для всех пользователей. SDDM не перезапустится.'
+    echo 'Будет зарегистрирован сеанс LumenOS.'
+fi
+if (( check )); then
+    echo 'Проверка завершена. Изменений нет.'
+    exit 0
+fi
+
+gui_flags=()
+if [[ ! -t 0 ]]; then
+    if [[ -n $dialog ]] && command -v pkexec >/dev/null; then
+        message question "${summary}"$'\n\nПодтверди действия через polkit. Загрузка может занять несколько минут.' || fail 'Установка отменена.'
+        gui_flags=(--noconfirm)
+    else
+        [[ ${2:-} != --terminal ]] || fail 'Терминал не предоставил интерактивный ввод.'
+        launch_terminal "$PWD/setup" "$source_dir" --terminal || fail 'Установка не завершена.'
+        inspect
+        (( ! changes )) || fail 'Установка отменена или произошла ошибка.'
+        exit 0
+    fi
+fi
+if (( ${#missing[@]} )); then
+    privileged /usr/bin/pacman -S --needed "${gui_flags[@]}" "${missing[@]}" || fail 'pacman не завершил установку.'
+    inspect
+    (( ! ${#missing[@]} )) || fail 'Нужные версии пакетов недоступны. Обнови CachyOS целиком.'
+fi
+if (( needs_runner )); then
+    privileged /usr/bin/install -DTm755 "$source_dir/lumenos-session" "$runner"
+fi
+if (( needs_entry )); then
+    privileged /usr/bin/install -DTm644 "$source_dir/lumenos.desktop" "$entry"
+fi
+inspect
+(( ! changes )) || fail 'Установка не завершена. Проверь сообщения pacman и права доступа.'
+echo 'Пакеты и сеанс LumenOS готовы.'

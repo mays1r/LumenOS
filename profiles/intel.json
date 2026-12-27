@@ -1,0 +1,6 @@
+{
+  "target": "Intel Core i3-1215U · Intel UHD Graphics",
+  "battery_interval": 60,
+  "network_interval": 15,
+  "video_driver": "iHD"
+}
