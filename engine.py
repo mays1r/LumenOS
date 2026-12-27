@@ -227,7 +227,7 @@ blur {{
     noise 0.015
 }}
 window-rule {{
-    match app-id="^(lumen-settings|lumen-welcome|kitty)$"
+    match app-id="^(lumen-settings|lumen-welcome|lumen-monitor|kitty)$"
     background-effect {{ blur {blur}; }}
 }}
 {design.rules(p)}
@@ -280,12 +280,14 @@ def waybar(p, pins=None):
         "cpu": {
             "format": "  {usage}%",
             "interval": 8 if p["intel"] else 4,
-            "on-click": lumen + " settings chip",
+            "on-click": lumen + " monitor",
+            "on-click-right": lumen + " settings chip",
         },
         "memory": {
             "format": "  {percentage}%",
             "interval": 20 if p["intel"] else 10,
-            "on-click": lumen + " settings chip",
+            "on-click": lumen + " monitor",
+            "on-click-right": lumen + " settings chip",
         },
         "custom/search": {
             "format": "󰣇",
@@ -642,6 +644,7 @@ def private_entries():
         ("lumen-settings", "controls"),
         ("lumen-quick", "panel"),
         ("lumen-start", "lumen"),
+        ("lumen-monitor", "monitor"),
     ):
         atomic(
             icons / (name + ".svg"), (ROOT / "assets" / (source + ".svg")).read_text()
@@ -649,6 +652,7 @@ def private_entries():
     for app_id, name, icon, action in (
         ("lumen-start", "Пуск", "lumen-start", "menu"),
         ("lumen-quick", "Быстрые настройки", "lumen-quick", "quick"),
+        ("lumen-monitor", "Диспетчер задач", "lumen-monitor", "monitor"),
         ("lumen-note-editor", "Заметка", "accessories-text-editor", "settings halo"),
     ):
         atomic(

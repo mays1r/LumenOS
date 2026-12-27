@@ -22,7 +22,7 @@ window-rule {
     clip-to-geometry true
 }
 window-rule {
-    match app-id=r#"^(lumen-settings|lumen-welcome)$"#
+    match app-id=r#"^(lumen-settings|lumen-welcome|lumen-monitor)$"#
     draw-border-with-background false
     open-floating true
 }
@@ -42,6 +42,7 @@ binds {
     Mod+Shift+N { spawn "@ROOT@/lumen" "wifi"; }
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
     Mod+Ctrl+Escape { spawn "@ROOT@/lumen" "settings" "chip"; }
+    Ctrl+Shift+Escape repeat=false hotkey-overlay-title="Диспетчер задач" { spawn "@ROOT@/lumen" "monitor"; }
     Mod+Comma { consume-window-into-column; }
     Mod+Period { expel-window-from-column; }
     Mod+Minus { set-column-width "-10%"; }

@@ -29,6 +29,7 @@ GLYPHS = {
     ":system": "",
     ":screens": "󰍹",
     ":updates": "󰚰",
+    ":monitor": "󰄪",
 }
 
 

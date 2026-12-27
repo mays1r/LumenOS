@@ -503,7 +503,7 @@ class Window(W.QWidget):
                 "chip",
                 "Оборудование",
                 self.configs,
-                "железо intel драйверы питание производительность",
+                "железо intel драйверы питание производительность диспетчер задач процессы память",
             ),
             ("bind", "Сочетания", self.keys, "клавиши быстрые бинды"),
             ("update", "Обновления", self.updates, "github версия"),
@@ -1754,6 +1754,17 @@ class Window(W.QWidget):
         row(layout, "Графика Intel", label(gpu, "hint"))
         row(
             layout,
+            "Диспетчер задач",
+            btn(
+                "Открыть",
+                lambda: self.safe(
+                    lambda: subprocess.Popen([str(e.ROOT / "lumen"), "monitor"])
+                ),
+            ),
+            "Процессы, окна и нагрузка   ·   Ctrl + Shift + Esc",
+        )
+        row(
+            layout,
             "Память",
             label(
                 f"{os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') / 2**30:.1f} ГиБ",
@@ -1821,6 +1832,7 @@ class Window(W.QWidget):
         self.message.setText("Питание   ·   " + e.run("powerprofilesctl", "get"))
 
     def keys(self, layout):
+        row(layout, "Диспетчер задач", label("Ctrl  +  Shift  +  Esc", "key"))
         for keys, title in [
             ("Пробел", "Меню приложений"),
             ("A", "Быстрые настройки"),

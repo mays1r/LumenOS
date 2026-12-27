@@ -120,6 +120,13 @@ SHORTCUTS = (
         "git lumenos",
         (LUMEN, "settings", "update"),
     ),
+    App(
+        ":monitor",
+        "Диспетчер задач",
+        "lumen-monitor",
+        "процессы нагрузка производительность память окна cpu ram monitor задачи",
+        (LUMEN, "monitor"),
+    ),
 )
 DEFAULT_PINS = [x.key for x in SHORTCUTS[:12]]
 

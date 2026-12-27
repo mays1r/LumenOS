@@ -39,6 +39,10 @@ def main(action):
                 sp.Popen([str(ROOT / "lumen"), "welcome"])
             else:
                 sp.Popen([str(ROOT / "lumen"), "settings", "home"])
+    elif action == "monitor":
+        import activity
+
+        activity.start()
     elif action == "welcome":
         import welcome
 
@@ -222,7 +226,7 @@ def main(action):
         start(sys.argv[2] if len(sys.argv) > 2 else "home")
     else:
         sys.exit(
-            "lumen [settings|quick|wifi|nimb|menu|shortcut|terminal|video|clipboard|lock|restore|sync|paths|search|windows]"
+            "lumen [settings|monitor|quick|wifi|nimb|menu|shortcut|terminal|video|clipboard|lock|restore|sync|paths|search|windows]"
         )
 
 
