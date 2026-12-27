@@ -614,6 +614,17 @@ class Window(W.QWidget):
         else:
             self.close()
 
+    def closeEvent(self, event):
+        for job in ("proc", "theme_process"):
+            task = getattr(self, job, None)
+            if task is not None and task.state() != C.QProcess.ProcessState.NotRunning:
+                self.message.setText(
+                    "Идёт установка. Окно можно закрыть после её завершения."
+                )
+                event.ignore()
+                return
+        super().closeEvent(event)
+
     def select(self, index):
         self.search.clear()
         self.group.button(index).setChecked(True)
@@ -636,7 +647,7 @@ class Window(W.QWidget):
                 "screen": "После теста есть 15 секунд на подтверждение",
                 "chip": "Автовыбор проверяет оборудование при входе",
                 "bind": "Win — клавиша Super",
-                "update": "Обновляются только файлы LumenOS",
+                "update": "Для обновления всей системы используй Octopi",
                 "panel": "Нимб и часы на рабочем столе настраиваются отдельно",
                 "halo": "Правый щелчок по Нимбу открывает быстрые настройки",
                 "term": "Настройки действуют в новых окнах терминала",
@@ -1172,7 +1183,7 @@ class Window(W.QWidget):
     def theme_done(self, code):
         self.theme_btn.setText("Вернуть" if tide.enabled() else "Включить")
         self.theme_btn.setEnabled(True)
-        self.update_btn.setEnabled(True)
+        self.update_btn.setEnabled(not self.live_updates)
         self.message.setText(
             "Тема не изменена" if code else "Изменение вступит в силу при запуске SDDM"
         )
@@ -1861,6 +1872,46 @@ class Window(W.QWidget):
 
     def updates(self, layout):
         layout.addWidget(label("mays1r  /  LumenOS", "subtitle"))
+        self.live_updates = os.environ.get("LUMEN_LIVE") == "1"
+        self.version = label("", "hint")
+        layout.addWidget(self.version)
+        self.update_btn = btn("", self.update_project, "primary")
+        layout.addWidget(self.update_btn)
+        self.log = W.QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setMaximumBlockCount(600)
+        layout.addWidget(self.log)
+        self.paths(layout)
+        self.refresh_version()
+        if self.live_updates:
+            self.log.setPlainText(
+                "В пробном сеансе изменения временные. Обновления доступны после установки LumenOS на диск."
+            )
+        else:
+            self.log.setPlainText(
+                (
+                    "Для архива сначала проверим, что все файлы совпадают с одной из версий main. При локальных изменениях обновление остановится.\n\n"
+                    if self.archive_updates
+                    else ""
+                )
+                + "LumenOS проверит зависимости и сеанс SDDM. Возможно, потребуется подтверждение администратора. Личный профиль хранится отдельно."
+            )
+
+    def refresh_version(self):
+        self.archive_updates = not os.path.lexists(e.ROOT / ".git")
+        self.update_btn.setEnabled(not self.live_updates)
+        self.update_btn.setText(
+            "После установки"
+            if self.live_updates
+            else "Подключить GitHub и обновить"
+            if self.archive_updates
+            else "Обновить из GitHub"
+        )
+        if self.live_updates or self.archive_updates:
+            self.version.setText(
+                "Пробный сеанс" if self.live_updates else "Установка из архива"
+            )
+            return
         try:
             version = e.run("git", "-C", str(e.ROOT), "rev-parse", "--short", "HEAD")
         except (
@@ -1870,19 +1921,12 @@ class Window(W.QWidget):
             KeyError,
             subprocess.SubprocessError,
         ):
-            version = "без истории Git"
-        layout.addWidget(label("main   ·   " + version, "hint"))
-        self.update_btn = btn("Обновить из GitHub", self.update_project, "primary")
-        layout.addWidget(self.update_btn)
-        self.log = W.QPlainTextEdit()
-        self.log.setReadOnly(True)
-        self.log.setPlainText(
-            "LumenOS проверит зависимости и сеанс SDDM. Возможно, потребуется подтверждение администратора. Личный профиль хранится отдельно."
-        )
-        layout.addWidget(self.log)
-        self.paths(layout)
+            version = "не удалось прочитать версию"
+        self.version.setText("Git   ·   " + version)
 
     def update_project(self):
+        if self.live_updates:
+            return
         self.proc = C.QProcess(self)
         self.proc.setProcessChannelMode(C.QProcess.ProcessChannelMode.MergedChannels)
         self.proc.readyReadStandardOutput.connect(
@@ -1896,11 +1940,13 @@ class Window(W.QWidget):
         self.update_btn.setEnabled(False)
         self.theme_btn.setEnabled(False)
         self.save_btn.setEnabled(False)
-        self.proc.start(str(e.ROOT / "update"), [])
+        self.proc.start(
+            str(e.ROOT / "update"), ["--connect"] if self.archive_updates else []
+        )
 
     def end_update(self, code):
         self.log.appendPlainText("Обновление не завершено" if code else "Готово")
-        self.update_btn.setEnabled(True)
+        self.refresh_version()
         self.theme_btn.setEnabled(True)
         self.save_btn.setEnabled(True)
 

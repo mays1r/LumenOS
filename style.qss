@@ -16,7 +16,7 @@ QPushButton#close { padding:5px; border:0; background:transparent; }
 QPushButton:hover,QPushButton#nav:hover,QPushButton#close:hover,QComboBox:hover { background:#3d495f; }
 QPushButton#primary { background:@ACCENT@; color:#0b2440; border:0; padding:10px 22px; font-weight:600; }
 QPushButton#primary:hover { background:#b2e4ff; }
-QPushButton:disabled { color:#7f94ac; background:#233349; }
+QPushButton:disabled,QPushButton#primary:disabled { color:#92a8bf; background:#233349; }
 QFrame#card QPushButton:checked { color:#0c182b; background:@ACCENT@; }
 QListWidget#messages { background: rgba(10,16,28,120); border:0; }
 QListWidget#messages::item { padding:7px 10px; margin-bottom:2px; }

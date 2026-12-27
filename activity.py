@@ -437,7 +437,6 @@ def start():
     QHeaderView {background:transparent;}
     QHeaderView::section {background:#182338; color:#b6cde9; padding:8px 6px; border:0; font-weight:500;}
     QPushButton#switch:checked {background:@ACCENT@;color:#0e1c31;border:0;}
-    QPushButton#primary:disabled {color:#8399b2;background:#233349;}
     """
     app.setStyleSheet(
         ((e.ROOT / "style.qss").read_text() + extra)

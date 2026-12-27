@@ -3,8 +3,12 @@ set -euo pipefail
 (( EUID != 0 )) || { echo 'Запускай обновление без sudo.'; exit 1; }
 cd "$(dirname "$(realpath "$0")")"
 export GIT_TERMINAL_PROMPT=0
+[[ ${LUMEN_LIVE:-} != 1 ]] || { echo 'Обновления доступны после установки.'; exit 1; }
+if [[ ${1:-} == --connect && ! -e .git ]]; then
+    python3 -I ./archive_update.py
+fi
 if [[ ! -e .git ]]; then
-    echo 'Эта копия установлена из архива. Получи новый архив, выйди в другой рабочий стол и переименуй старую папку. Распакуй обновление по прежнему пути и запусти «Установить LumenOS.sh». Профиль хранится отдельно.'
+    echo 'Эта копия установлена из архива. Открой Win + I → Обновления → Подключить GitHub и обновить.'
     exit 1
 fi
 url=$(git remote get-url origin)
