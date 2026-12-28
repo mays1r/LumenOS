@@ -20,6 +20,7 @@ from display_map import DisplayMap
 
 Qt = C.Qt
 ICONS = {
+    "game": "M9 6h6q4-2 6 6l1 5q-1 5-6-1H8q-5 6-6 1l1-5Q5 4 9 6z M6 11h4 M8 9v4 M15 12h.1 M18 10h.1",
     "record": "M2 5h14v14H2z M16 10l6-4v12l-6-4 M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
     "alerts": "M4 17h16l-2-3V9a6 6 0 0 0-12 0v5z M10 20q2 3 4 0 M12 2v1",
     "halo": "M2 12a10 6 0 1 0 20 0a10 6 0 1 0 -20 0 M8 12h8",
@@ -494,6 +495,12 @@ class Window(W.QWidget):
                 self.record_page,
                 "видео захват запись области микрофон h264 экран",
             ),
+            (
+                "game",
+                "Игровой режим",
+                self.game_page,
+                "игры fps intel питание производительность гейм",
+            ),
             ("term", "Терминал", self.terminal, "kitty fish консоль шрифт"),
             (
                 "alerts",
@@ -664,6 +671,7 @@ class Window(W.QWidget):
                 "screen": "После теста есть 15 секунд на подтверждение",
                 "chip": "Автовыбор проверяет оборудование при входе",
                 "bind": "Win — клавиша Super",
+                "game": "Параметры питания сохраняются при включении",
                 "record": "При старте параметры сохраняются, а окно настроек закрывается",
                 "update": "Для обновления всей системы используй Octopi",
                 "panel": "Нимб и часы на рабочем столе настраиваются отдельно",
@@ -1875,6 +1883,11 @@ class Window(W.QWidget):
     def balance(self):
         e.run("powerprofilesctl", "set", "balanced")
         self.message.setText("Питание   ·   " + e.run("powerprofilesctl", "get"))
+
+    def game_page(self, layout):
+        from session_ui import Game
+
+        self.game_controller = Game(self, layout)
 
     def record_page(self, layout):
         from session_ui import Recorder

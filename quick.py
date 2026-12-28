@@ -13,6 +13,7 @@ from PyQt6 import QtNetwork as N
 from PyQt6 import QtWidgets as W
 
 import engine as e
+import session_state as session
 from qt_jobs import Jobs
 from quick_widgets import Level, Tile, block, button, icon, label, marker, styles
 
@@ -105,8 +106,8 @@ class Panel(W.QWidget):
         reserve = prefs["thickness"] + 43 if prefs["edge"] in ("top", "bottom") else 32
         if prefs["nimb"]:
             reserve += 54
-        height = min(560, max(280, geometry.height() - reserve))
-        self.compact = height < 510
+        height = min(600, max(280, geometry.height() - reserve))
+        self.compact = height < 554
         self.setFixedSize(min(412, geometry.width() - 24), height)
         outer = W.QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -136,7 +137,7 @@ class Panel(W.QWidget):
         self.message.setWordWrap(True)
         self.message.setAlignment(Qt.AlignmentFlag.AlignCenter)
         root.addWidget(self.message)
-        self.home = self.fit(self.build_home(), 418)
+        self.home = self.fit(self.build_home(), 464)
         self.networks = self.build_wifi()
         self.question = self.fit(self.build_question(), 287)
         self.pages.addWidget(self.home)
@@ -220,6 +221,21 @@ class Panel(W.QWidget):
             controls.addWidget(level)
             self.levels[name] = level
         layout.addWidget(card)
+        shortcuts, extra = block(True, gap=8)
+        self.game_btn = button("Игровой режим", lambda: self.launch([LUMEN, "game"]))
+        self.capture_btn = button("Запись экрана", self.capture_screen)
+        self.game_btn.setIcon(icon("game"))
+        self.capture_btn.setIcon(icon("record"))
+        extra.addWidget(self.game_btn, 1)
+        extra.addWidget(self.capture_btn, 1)
+        layout.addWidget(shortcuts)
+        self.session_watch = C.QFileSystemWatcher(self)
+        try:
+            self.session_watch.addPath(str(session.directory()))
+            self.session_watch.directoryChanged.connect(self.session_status)
+        except OSError:
+            pass
+        self.session_status()
         footer, row = block(True, gap=7)
         row.addWidget(button("Микшер", lambda: self.launch(["pavucontrol"])))
         row.addStretch()
@@ -233,6 +249,24 @@ class Panel(W.QWidget):
             row.addWidget(button(title, lambda k=name: self.ask_power(k), name))
         layout.addWidget(footer)
         return home
+
+    def session_status(self, *_):
+        self.game_btn.setText(
+            "Режим игр   ·   Вкл" if session.state("game") else "Игровой режим"
+        )
+        self.capture_btn.setText(
+            "Стоп записи" if session.state("record") else "Запись экрана"
+        )
+
+        for action in (self.game_btn, self.capture_btn):
+            action.setAccessibleName(action.text())
+
+    def capture_screen(self):
+        self.launch(
+            [LUMEN, "record", "stop"]
+            if session.state("record")
+            else [LUMEN, "settings", "record"]
+        )
 
     def build_wifi(self):
         page, layout = block()

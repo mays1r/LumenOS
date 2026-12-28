@@ -26,6 +26,7 @@ GLYPHS = {
     ":halo": "󰺧",
     ":bt": "",
     ":keys": "",
+    ":game": "",
     ":record": "",
     ":camera": "",
     ":system": "",

@@ -142,3 +142,78 @@ class Recorder:
         for control in (self.fps, self.audio, self.hw):
             if control:
                 control.setEnabled(not stage)
+
+
+class Game:
+    def __init__(self, host, layout):
+        self.host = host
+        self.title, self.desc, buttons = status_card(
+            layout, "ИГРОВОЙ РЕЖИМ    /    ПИТАНИЕ"
+        )
+        self.button = btn("Включить", lambda: host.safe(self.toggle), "primary")
+        buttons.addWidget(self.button)
+        buttons.addWidget(btn("Оборудование", lambda: open_page(host, "chip")))
+        buttons.addStretch()
+        self.request = host.switch(
+            layout,
+            "Запрашивать производительность",
+            "game_boost",
+            "Пока режим активен, запросить профиль Performance у системной службы, если он доступен.",
+        )
+        self.battery = host.switch(
+            layout,
+            "Разрешить ускорение от батареи",
+            "game_battery",
+            "Может сократить время работы. По умолчанию запрос действует только с зарядкой.",
+        )
+        self.request.toggled.connect(self.battery.setEnabled)
+        self.battery.setEnabled(self.request.isChecked())
+        host.switch(
+            layout,
+            "Скрыть обычные уведомления",
+            "game_quiet",
+            "Критические сообщения остаются видимыми. Личный режим «Не беспокоить» сохраняется.",
+        )
+        self.key = note(layout, "")
+        row(
+            layout,
+            "Во время игры",
+            btn("Живые обои", lambda: open_page(host, "livewall")),
+            "Живой фон и сбор статистики для виджетов приостанавливаются. Размытие, анимации, блокировка и защита от перегрева остаются включёнными согласно настройкам системы.",
+        )
+        self.watcher = watch(host, self.refresh)
+
+    def toggle(self):
+        if session.state("game"):
+            session.request_stop("game")
+        else:
+            if any(
+                self.host.profile[k] != read()
+                for k, read in self.host.controls["game"].items()
+            ):
+                self.host.save()
+            subprocess.Popen([str(e.ROOT / "lumen"), "game", "on"])
+
+    def refresh(self, *_):
+        if self.host.pages.currentIndex() != self.host.ids["game"]:
+            return
+        from game import NAMES
+
+        info = session.state("game")
+        self.button.setText("Выключить" if info else "Включить")
+        self.title.setText("Игровой режим включён" if info else "Готов к игре")
+        text = "Параметры действуют до выключения режима или выхода из сеанса."
+        if info:
+            text = info.get("message", "")
+            status = []
+            if info.get("active") in NAMES:
+                status.append("Сейчас   ·   " + NAMES[info["active"]])
+            status.append("Фон на паузе")
+            if info.get("quiet"):
+                status.append("Без уведомлений")
+            text += "\n" + "    /    ".join(status)
+        self.desc.setText(text)
+        self.key.setText(
+            "Включить или выключить    ·    "
+            + bindings.hint(self.host.profile, "Mod+G")
+        )

@@ -7,6 +7,8 @@ from PyQt6.QtSvg import QSvgRenderer
 
 Qt = C.Qt
 ICONS = {
+    "game": "M9 6h6q4-2 6 6l1 5q-1 5-6-1H8q-5 6-6 1l1-5Q5 4 9 6z M6 11h4 M8 9v4 M15 12h.1 M18 10h.1",
+    "record": "M2 5h14v14H2z M16 10l6-4v12l-6-4 M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
     "wifi": "M2 8q10-9 20 0 M5 12q7-6 14 0 M8 16q4-4 8 0 M12 20h.01",
     "bt": "M5 6l14 12-7 4V2l7 5L5 18",
     "moon": "M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z",

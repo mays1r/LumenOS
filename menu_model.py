@@ -93,6 +93,13 @@ SHORTCUTS = (
         (LUMEN, "settings", "bind"),
     ),
     App(
+        ":game",
+        "Игровой режим",
+        "applications-games",
+        "производительность питание ускорение игры fps",
+        (LUMEN, "settings", "game"),
+    ),
+    App(
         ":record",
         "Запись экрана",
         "media-record",
