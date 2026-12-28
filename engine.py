@@ -153,6 +153,28 @@ def msg(*args):
     return run("niri", "msg", *args, timeout=4)
 
 
+def workspace_action(action, workspaces):
+    """Use Niri's empty trailing workspace on the current output only."""
+    active = next((w for w in workspaces if w["is_focused"]), None)
+    if not active:
+        return None
+    if active["active_window_id"] is None:
+        return ("focus-workspace-previous",) if action == "desktop" else None
+    vacant = [
+        w["idx"]
+        for w in workspaces
+        if w["output"] == active["output"] and w["active_window_id"] is None
+    ]
+    if not vacant:
+        return None
+    target = str(max(vacant))
+    if action == "stash":
+        return ("move-window-to-workspace", "--focus", "false", target)
+    if action == "empty-column":
+        return ("move-column-to-workspace", target)
+    return ("focus-workspace", target)
+
+
 def hardware():
     cpu = next(
         (
@@ -181,7 +203,7 @@ def kdl(p):
     content = content.replace("@RADIUS@", str(p["radius"]))
     content = content.replace("@ACCENT@", p["accent"])
     bindings = "\n".join(
-        f'    Mod+Ctrl+{i} repeat=false {{ spawn "{root}/lumen" "shortcut" "{i}"; }}'
+        f'    Mod+Alt+{i} repeat=false {{ spawn "{root}/lumen" "shortcut" "{i}"; }}'
         for i in range(1, 10)
     )
     content = content.replace("@APP_KEYS@", bindings)

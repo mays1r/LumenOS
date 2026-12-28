@@ -122,6 +122,48 @@ class TestEngine(unittest.TestCase):
             icon = share / "icons/hicolor/scalable/apps" / (name + ".svg")
             self.assertIn("<svg", icon.read_text())
 
+    def test_desktop_toggle_on_active_output(self):
+        focus = {"is_focused": True, "output": "eDP-1", "active_window_id": 2, "idx": 1}
+        vacant = focus | {"is_focused": False, "active_window_id": None, "idx": 2}
+        spaces = [focus, vacant, vacant | {"output": "HDMI-A-1", "idx": 8}]
+        self.assertEqual(
+            e.workspace_action("desktop", spaces), ("focus-workspace", "2")
+        )
+        self.assertEqual(
+            e.workspace_action("stash", spaces),
+            ("move-window-to-workspace", "--focus", "false", "2"),
+        )
+        self.assertEqual(
+            e.workspace_action("empty-column", spaces),
+            ("move-column-to-workspace", "2"),
+        )
+        focus["active_window_id"] = None
+        self.assertEqual(
+            e.workspace_action("desktop", spaces), ("focus-workspace-previous",)
+        )
+        self.assertIsNone(e.workspace_action("stash", spaces))
+        self.assertIsNone(e.workspace_action("desktop", []))
+
+    def test_pixel_keys(self):
+        lines = e.kdl(e.resolve({})).splitlines()
+        for key, action in {
+            "Mod+S": '"settings"',
+            "Mod+V": '"clipboard"',
+            "Mod+Shift+Space": "toggle-window-floating",
+            "Mod+F": "fullscreen-window",
+            "Mod+Shift+F": "maximize-column",
+            "Mod+Alt+L": '"lock"',
+            "Mod+L": "focus-column-right",
+            "Alt+F4": "close-window",
+            "Mod+W": "toggle-overview",
+            "Mod+Shift+Q": '"power"',
+            "Ctrl+Alt+Delete": '"power"',
+            "Mod+Ctrl+Space": "switch-layout",
+        }.items():
+            binds = [line for line in lines if line.strip().startswith(key + " ")]
+            self.assertEqual(len(binds), 1, key)
+            self.assertIn(action, binds[0])
+
     def test_dismiss_same_session_only(self):
         request = e.HOME / "nimb-toggle"
         with patch.dict(os.environ, NIRI_SOCKET="current"):

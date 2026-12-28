@@ -18,6 +18,10 @@ def main(action):
     launcher = ["fuzzel", "--config", str(e.HOME / "fuzzel.ini")]
     if action in {
         "menu",
+        "desktop",
+        "empty-column",
+        "stash",
+        "power",
         "wifi",
         "quick",
         "settings",
@@ -64,10 +68,14 @@ def main(action):
         import welcome
 
         welcome.start()
-    elif action in ("wifi", "quick"):
+    elif action in ("desktop", "empty-column", "stash"):
+        command = e.workspace_action(action, json.loads(msg("-j", "workspaces")))
+        if command:
+            msg("action", *command)
+    elif action in ("wifi", "quick", "power"):
         import quick
 
-        quick.start("wifi" if action == "wifi" else "home")
+        quick.start("home" if action == "quick" else action)
     elif action == "nimb":
         if read()["nimb"]:
             e.nimb(read())

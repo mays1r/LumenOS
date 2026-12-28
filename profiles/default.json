@@ -17,7 +17,7 @@
   "repeat_rate": 28,
   "repeat_delay": 500,
   "numlock": false,
-  "alt_shift": false,
+  "alt_shift": true,
   "flat": false,
   "left_handed": false,
   "mouse_natural": false,

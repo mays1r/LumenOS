@@ -126,7 +126,12 @@ class Profiles(unittest.TestCase):
         for edge in e.EDGES:
             p = e.resolve({"edge": edge})
             panel = e.waybar(p)
-            self.assertEqual(e.kdl(p).count("Mod+Ctrl+"), 10)
+            config = e.kdl(p)
+            for i in range(1, 10):
+                self.assertIn(f"Mod+Alt+{i} repeat=false", config)
+                self.assertIn(
+                    f"Mod+Ctrl+{i} {{ move-column-to-workspace {i}; }}", config
+                )
             self.assertEqual(p["nimb_edge"], "bottom" if edge == "top" else "top")
             vertical = edge in ("left", "right")
             self.assertEqual(

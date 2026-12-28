@@ -154,6 +154,8 @@ class Panel(W.QWidget):
         # Load all controls even when starting directly on the network page.
         self.refresh_home()
         self.wifi("scan" if page == "wifi" else "list")
+        if page == "power":
+            self.ask_power("power")
 
     def fit(self, page, height):
         if not self.compact:
@@ -688,8 +690,12 @@ def start(page="home"):
             def receive():
                 client = server.nextPendingConnection()
                 if client.bytesAvailable() or client.waitForReadyRead(150):
-                    if bytes(client.readAll()) == b"wifi":
-                        panel.open_wifi()
+                    request = bytes(client.readAll())
+                    if request in (b"wifi", b"power"):
+                        if request == b"wifi":
+                            panel.open_wifi()
+                        else:
+                            panel.ask_power("power")
                         panel.raise_()
                         panel.activateWindow()
                     else:

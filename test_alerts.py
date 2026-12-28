@@ -49,7 +49,9 @@ class Messages(unittest.TestCase):
         ):
             self.assertIn(line, data.splitlines())
         self.assertNotIn("@NOTIFY", data)
-        self.assertIn("Mod+M hotkey-overlay-title=", engine.kdl(p))
+        self.assertIn(
+            'Mod+Shift+M repeat=false hotkey-overlay-title="Уведомления"', engine.kdl(p)
+        )
 
     def test_profile_validation(self):
         for key, bad in [

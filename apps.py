@@ -158,6 +158,6 @@ def pin_modules(keys, executable):
             "format": glyph,
             "on-click": f"{executable} shortcut {i}",
             "on-click-right": f"{executable} settings app",
-            "tooltip-format": f"{text}  ·  Win + Ctrl + {i}",
+            "tooltip-format": f"{text}  ·  Win + Alt + {i}",
         }
     return modules, "\n".join(css)

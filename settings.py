@@ -1112,7 +1112,7 @@ class Window(W.QWidget):
             layout,
             "Заблокировать сеанс",
             btn(
-                "Win + L",
+                "Win + Alt + L",
                 lambda: self.safe(
                     lambda: subprocess.Popen([str(e.ROOT / "lumen"), "lock"])
                 ),
@@ -1122,7 +1122,7 @@ class Window(W.QWidget):
             layout,
             "История буфера обмена",
             "clip_history",
-            "Только текст   ·   Win + Shift + V",
+            "Только текст   ·   Win + V",
         )
         text = label(
             "История cliphist хранится на диске и может содержать пароли. Выключение останавливает запись LumenOS, но оставляет сохранённые записи.",
@@ -1227,7 +1227,7 @@ class Window(W.QWidget):
                 ("us,ru,ua", "EN / RU / UA"),
                 ("us,de", "EN / DE"),
             ],
-            "Win + Shift + Пробел",
+            "Win + Ctrl + Пробел",
         )
         self.switch(layout, "Переключение через Alt + Shift", "alt_shift")
         self.numeric(layout, "Задержка повтора", "repeat_delay", 100, 1500, " мс", 25)
@@ -1290,7 +1290,7 @@ class Window(W.QWidget):
         )
         layout.addWidget(label("Закреплённые приложения", "subtitle"))
         note = label(
-            "Win + Ctrl + цифра работает на любом краю экрана. На горизонтальной панели эти же ярлыки видны рядом с Пуском.",
+            "Win + Alt + цифра работает на любом краю экрана. На горизонтальной панели эти же ярлыки видны рядом с Пуском.",
             "hint",
         )
         note.setWordWrap(True)
@@ -1414,7 +1414,7 @@ class Window(W.QWidget):
                 if key in self.apps
                 else G.QIcon()
             )
-            button.setToolTip(title + f"   ·   Win + Ctrl + {idx}")
+            button.setToolTip(title + f"   ·   Win + Alt + {idx}")
             button.setAccessibleName(f"Ярлык {idx}, {title}")
         while self.jobs.count():
             self.jobs.takeAt(0).widget().deleteLater()
@@ -1844,26 +1844,41 @@ class Window(W.QWidget):
 
     def keys(self, layout):
         row(layout, "Диспетчер задач", label("Ctrl  +  Shift  +  Esc", "key"))
+        row(layout, "Закрыть окно", label("Alt  +  F4", "key"))
+        row(layout, "Меню выключения", label("Ctrl  +  Alt  +  Del", "key"))
         for keys, title in [
-            ("Пробел", "Меню приложений"),
+            ("Пробел", "Пуск"),
+            ("S  /  Win + I", "Настройки"),
+            ("Shift + Enter", "Обои и оформление"),
+            ("T", "Терминал"),
+            ("B", "Браузер"),
+            ("E", "Файлы"),
             ("A", "Быстрые настройки"),
             ("N", "Нимб и виджеты"),
-            ("M", "Центр уведомлений"),
-            ("D", "Быстрый поиск"),
             ("Shift + N", "Подключить Wi-Fi"),
-            ("Shift + V", "История буфера обмена"),
-            ("Shift + I", "Оформление"),
+            ("Shift + M", "Центр уведомлений"),
+            ("V", "История буфера"),
+            ("Ctrl + Пробел", "Смена раскладки"),
+            ("Alt + L", "Заблокировать"),
+            ("Shift + Q", "Меню выключения"),
             ("Shift + S", "Снимок экрана"),
+            ("Q", "Закрыть окно"),
+            ("W  /  Win + Tab", "Обзор окон"),
+            ("D", "Рабочий стол и обратно"),
+            ("O", "Предыдущий стол"),
             ("1 … 9", "Рабочее пространство"),
-            ("Ctrl + 1 … 9", "Закреплённое приложение"),
-            ("B", "Браузер по умолчанию"),
-            ("T", "Kitty"),
-            ("I", "Настройки LumenOS"),
-            ("W", "Переключение окон"),
-            ("E", "Файлы"),
-            ("L", "Блокировка"),
-            ("Shift + Пробел", "Смена раскладки"),
-            ("Shift + /", "Все сочетания"),
+            ("Ctrl + 1 … 9", "Перенести колонку"),
+            ("Alt + 1 … 9", "Закреплённое приложение"),
+            ("Стрелки", "Фокус окна"),
+            ("Ctrl + стрелки", "Переместить"),
+            ("Shift + стрелки", "Другой экран"),
+            ("F", "На весь экран"),
+            ("Shift + F", "Развернуть колонку"),
+            ("Shift + Пробел", "Плавающее окно"),
+            ("Shift + W", "Вкладки колонки"),
+            ("Z", "Отложить окно на другой стол"),
+            ("Alt + Пробел", "Быстрый поиск"),
+            ("Shift + Esc", "Справка Niri"),
         ]:
             line, row_layout = box(True, pad=1)
             row_layout.addWidget(label(title, "field"), 1)
