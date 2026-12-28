@@ -22,6 +22,12 @@ install -Dm644 /opt/lumenos.bundle "$target/usr/share/lumenos/desktop.bundle"
 install -Dm755 /opt/lumenos/live/first-login "$target/usr/share/lumenos/first-login"
 install -Dm755 /opt/lumenos/session/lumenos-session "$target/usr/local/bin/lumenos-session"
 install -Dm644 /opt/lumenos/session/lumenos.desktop "$target/usr/share/wayland-sessions/lumenos.desktop"
+# The stock console font lacks Cyrillic glyphs on Russian rescue TTYs.
+if [[ ! -L $target/etc/vconsole.conf && -f $target/usr/share/kbd/consolefonts/cyr-sun16.psfu.gz ]] &&
+    grep -qsE '^LANG="?ru_' "$target/etc/locale.conf" &&
+    ! grep -qsE '^[[:space:]]*FONT=' "$target/etc/vconsole.conf"; then
+    printf '\nFONT=cyr-sun16\n' >> "$target/etc/vconsole.conf"
+fi
 # Preserve the account and the decision to use (or not use) autologin.
 if [[ -f $target/etc/sddm.conf && ! -L $target/etc/sddm.conf ]]; then
     sed -i '/^\[Autologin\]/,/^\[/s/^Session=niri\(\.desktop\)\?$/Session=lumenos.desktop/' "$target/etc/sddm.conf"

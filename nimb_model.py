@@ -42,6 +42,15 @@ def short_date(day):
     return f"{WEEKDAYS[day.weekday()]}, {day.day} {SHORT_MONTHS[day.month - 1]}"
 
 
+def drawer_request(target, current, expanded, pages):
+    """Return the selected tab and desired visibility for a shell request."""
+    if target == "dismiss":
+        return current, False
+    if target in pages and target != current:
+        return target, True
+    return current, not expanded
+
+
 def shift_month(day, delta):
     year, index = divmod(day.year * 12 + day.month - 1 + delta, 12)
     return dt.date(year, index + 1, 1) if 0 < year <= 9999 else day

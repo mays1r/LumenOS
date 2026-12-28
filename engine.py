@@ -545,6 +545,16 @@ def current_session():
     return path.is_file() and path.read_text() == os.getenv("NIRI_SOCKET")
 
 
+def dismiss_nimb():
+    # Keep the pill, media and timer running. A stale or read-only profile
+    # must never prevent another application (especially the lock) opening.
+    try:
+        if (HOME / "nimb.lock").is_file() and current_session():
+            atomic(HOME / "nimb-toggle", "dismiss")
+    except OSError:
+        pass
+
+
 def nimb(p):
     if p["nimb"]:
         with (HOME / "nimb.lock").open("a") as guard:

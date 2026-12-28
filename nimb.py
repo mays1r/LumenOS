@@ -204,12 +204,14 @@ class Nimb:
             elif path.name == "feedback":
                 self.feedback(path.read_text())
             else:
-                target = path.read_text().strip()
-                if target in PAGES and target != self.stack.get_visible_child_name():
-                    self.select(target)
-                    if not self.drawer.get_reveal_child():
-                        self.toggle()
-                else:
+                current = self.stack.get_visible_child_name()
+                expanded = self.drawer.get_reveal_child()
+                page, show = model.drawer_request(
+                    path.read_text().strip(), current, expanded, PAGES
+                )
+                if page != current:
+                    self.select(page)
+                if show != expanded:
                     self.toggle()
             self.seen[path.name] = stamp
         except (OSError, ValueError):

@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import engine as e
+import nimb_model
 
 
 class TestEngine(unittest.TestCase):
@@ -120,6 +121,32 @@ class TestEngine(unittest.TestCase):
             self.assertIn(f"Icon={name}\n", entry.read_text())
             icon = share / "icons/hicolor/scalable/apps" / (name + ".svg")
             self.assertIn("<svg", icon.read_text())
+
+    def test_dismiss_same_session_only(self):
+        request = e.HOME / "nimb-toggle"
+        with patch.dict(os.environ, NIRI_SOCKET="current"):
+            e.atomic(e.HOME / "socket", "previous")
+            (e.HOME / "nimb.lock").touch()
+            e.dismiss_nimb()
+            self.assertFalse(request.exists())
+            e.atomic(e.HOME / "socket", "current")
+            e.dismiss_nimb()
+            self.assertEqual(request.read_text(), "dismiss")
+            with patch.object(e, "atomic", side_effect=PermissionError):
+                e.dismiss_nimb()
+
+    def test_nimb_requests_keep_selected_widget(self):
+        pages = {"focus", "calendar"}
+        request = nimb_model.drawer_request
+        for expanded in (True, False):
+            self.assertEqual(
+                request("dismiss", "focus", expanded, pages), ("focus", False)
+            )
+            self.assertEqual(
+                request("calendar", "focus", expanded, pages), ("calendar", True)
+            )
+        self.assertEqual(request("101", "focus", False, pages), ("focus", True))
+        self.assertEqual(request("focus", "focus", True, pages), ("focus", False))
 
     def test_nimb(self):
         for edge in e.EDGES:

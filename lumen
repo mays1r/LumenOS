@@ -16,6 +16,23 @@ def main(action):
         dict.fromkeys([str(e.HOME / "share"), *data])
     )
     launcher = ["fuzzel", "--config", str(e.HOME / "fuzzel.ini")]
+    if action in {
+        "menu",
+        "wifi",
+        "quick",
+        "settings",
+        "monitor",
+        "welcome",
+        "search",
+        "windows",
+        "terminal",
+        "shortcut",
+        "lock",
+        "clipboard",
+        "browser",
+        "video",
+    }:
+        e.dismiss_nimb()
     if action == "session":
         from live.guard import available
 
