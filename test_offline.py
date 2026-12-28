@@ -7,7 +7,9 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+
+from live.lumenboot import main as lumenboot
 
 try:
     from live import offline
@@ -143,6 +145,8 @@ class LocalProfile(unittest.TestCase):
             "fstab",
             "initcpio",
             "displaymanager@local",
+            "lumenboot",
+            "grubcfg@local",
             "shellprocess@desktop",
             "bootloader@local",
             "shellprocess@check",
@@ -164,6 +168,28 @@ class LocalProfile(unittest.TestCase):
                 cmd["script"],
                 ["/usr/local/lib/lumen-live/local-target " + phase + ' "${ROOT}"'],
             )
+
+    def test_bootloader_choice_and_efi_layout(self):
+        config = offline.compose(modules())
+        partition = config["modules/lumen-partition-local.conf"]
+        self.assertEqual(partition["efiSystemPartition"], "/boot")
+        self.assertEqual(partition["efiSystemPartitionSize"], "2048M")
+        self.assertNotIn("bootloaderOverrides", partition)
+        grub = config["modules/lumen-grubcfg-local.conf"]
+        self.assertTrue(grub["always_use_defaults"])
+        self.assertEqual(
+            grub["defaults"]["GRUB_TOP_LEVEL"], "/boot/vmlinuz-linux-cachyos"
+        )
+        self.assertEqual(
+            grub["defaults"]["GRUB_THEME"], "/boot/grub/themes/lumen/theme.txt"
+        )
+        self.assertIn("/usr/lib/calamares/modules/lumenboot", offline.EXCLUDES)
+        engine = Mock()
+        with patch.dict("sys.modules", {"libcalamares": engine}):
+            self.assertIsNone(lumenboot.run())
+        engine.globalstorage.insert.assert_called_once_with(
+            "packagechooser_bootloader", "grub"
+        )
 
     def test_media_and_file_mode(self):
         with tempfile.TemporaryDirectory() as directory:

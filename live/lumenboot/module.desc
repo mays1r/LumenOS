@@ -1,0 +1,5 @@
+---
+type: job
+name: lumenboot
+interface: python
+script: main.py

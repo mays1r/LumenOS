@@ -23,6 +23,7 @@ EXCLUDES = (
     "/root/*",
     "/opt/lumenos*",
     "/usr/local/*",
+    "/usr/lib/calamares/modules/lumenboot",
     "/usr/share/calamares/branding/lumen",
     "/usr/share/applications/lumen-welcome.desktop",
     "/usr/share/wayland-sessions/lumenos.desktop",
@@ -125,8 +126,8 @@ def compose(modules):
     partition = modules["partition"]
     partition.pop("bootloaderOverrides", None)
     partition.update(
-        efiSystemPartition="/boot/efi",
-        efiSystemPartitionSize="1024M",
+        efiSystemPartition="/boot",
+        efiSystemPartitionSize="2048M",
         initialPartitioningChoice="none",
         availableFileSystemTypes=["btrfs", "ext4", "xfs"],
         defaultFileSystemType="btrfs",
@@ -165,8 +166,12 @@ def compose(modules):
     )
     add("bootloader", boot)
     grub = modules["grubcfg"]
+    grub.update(always_use_defaults=True, keep_distributor=False)
     grub["defaults"].update(
-        GRUB_THEME="/usr/share/grub/themes/lumen/theme.txt", GRUB_TIMEOUT=5
+        GRUB_THEME="/boot/grub/themes/lumen/theme.txt",
+        GRUB_TIMEOUT=6,
+        GRUB_TOP_LEVEL="/boot/vmlinuz-linux-cachyos",
+        GRUB_SAVEDEFAULT=False,
     )
     add("grubcfg", grub)
     for key, title, seconds in (
@@ -222,6 +227,7 @@ def compose(modules):
                     "networkcfg",
                     "displaymanager@local",
                     "hwclock",
+                    "lumenboot",
                     "grubcfg@local",
                     "shellprocess@desktop",
                     "bootloader@local",

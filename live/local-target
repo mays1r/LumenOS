@@ -18,7 +18,16 @@ for item in etc home usr var boot root opt usr/local usr/share var/lib var/lib/p
     [[ $(realpath -m "$root/$item") == "$root/$item" ]] || fail "Символьная ссылка в $item"
 done
 if [[ $1 == empty ]]; then
-    for item in usr/bin etc/os-release etc/passwd etc/shadow var/lib/pacman/local etc/sudoers etc/lumen-live boot/grub/grub.cfg; do
+    # UEFI stores the kernels, initramfs and GRUB on the uncompressed ESP.
+    # Do not overwrite another Linux installation's boot files on a shared ESP.
+    if [[ -d /sys/firmware/efi ]]; then
+        mountpoint -q "$root/boot" || fail 'Для UEFI нужен отдельный раздел EFI в /boot'
+        [[ $(findmnt -nro FSTYPE -M "$root/boot") == vfat ]] || fail 'Выбери раздел EFI FAT32 для /boot'
+        available=$(df -B1 --output=avail "$root/boot" | tail -1)
+        (( available >= 1024 * 1024 * 1024 )) || fail 'Для загрузки нужен 1 ГиБ свободного места на разделе EFI'
+    fi
+    for item in usr/bin etc/os-release etc/passwd etc/shadow var/lib/pacman/local etc/sudoers etc/lumen-live \
+        boot/grub boot/EFI/LumenOS boot/vmlinuz-linux-cachyos{,-lts} boot/initramfs-linux-cachyos{,-lts}.img; do
         [[ ! -e $root/$item && ! -L $root/$item ]] || fail 'Для автономной установки нужен новый корневой раздел'
     done
     printf '%s\n' "$identity" > "$mark"
@@ -64,7 +73,8 @@ seed)
         for image in "$root"/usr/lib/modules/*/vmlinuz; do
             [[ -f $image && -f ${image%/*}/pkgbase ]] || continue
             [[ $(cat "${image%/*}/pkgbase") == "$flavour" ]] || continue
-            install -Dm644 "$image" "$root/boot/vmlinuz-$flavour"
+            cp -- "$image" "$root/boot/vmlinuz-$flavour"
+            cmp -- "$image" "$root/boot/vmlinuz-$flavour" || fail "Ошибка записи $flavour"
             found=1
         done
         (( found )) || fail "Не найдено ядро $flavour"
@@ -74,8 +84,8 @@ seed)
     inside gio-querymodules /usr/lib/gio/modules
     inside update-desktop-database /usr/share/applications
     inside gtk-update-icon-cache -qf /usr/share/icons/hicolor || true
-    install -dm755 "$root/usr/share/grub/themes/lumen"
-    install -m644 /run/archiso/bootmnt/boot/lumen/* "$root/usr/share/grub/themes/lumen/"
+    mkdir -p "$root/boot/grub/themes/lumen"
+    cp -- /run/archiso/bootmnt/boot/lumen/* "$root/boot/grub/themes/lumen/"
     ;;
 desktop)
     /usr/local/lib/lumen-live/deploy "$root"
@@ -102,7 +112,17 @@ check)
         usr/bin/niri usr/bin/waybar usr/bin/sddm usr/bin/NetworkManager usr/bin/mako usr/local/bin/lumenos-session; do
         [[ -s $root/$file ]] || fail "Нет обязательного файла $file"
     done
-    grep -q 'vmlinuz-linux-cachyos' "$root/boot/grub/grub.cfg" || fail 'GRUB не нашёл ядро'
+    cfg=$root/boot/grub/grub.cfg
+    inside grub-script-check /boot/grub/grub.cfg
+    grep -q 'themes/lumen/theme.txt' "$cfg" || fail 'GRUB не подключил тему LumenOS'
+    grep -q 'GRUB_TOP_LEVEL=.*/boot/vmlinuz-linux-cachyos' "$root/etc/default/grub" || fail 'Не выбран основной загрузочный образ'
+    for flavour in linux-cachyos linux-cachyos-lts; do
+        grep -Eq "^[[:space:]]*linux[[:space:]].*/vmlinuz-$flavour([[:space:]]|$)" "$cfg" || fail "GRUB не нашёл ядро $flavour"
+        grep -Fq "initramfs-$flavour.img" "$cfg" || fail "GRUB не нашёл initramfs $flavour"
+    done
+    if [[ -d /sys/firmware/efi ]]; then
+        [[ -s $root/boot/EFI/LumenOS/grubx64.efi ]] || fail 'Загрузчик LumenOS отсутствует на разделе EFI'
+    fi
     [[ $(readlink "$root/etc/systemd/system/display-manager.service") == */sddm.service ]] || fail 'Не подключён SDDM'
     [[ $(readlink "$root/etc/systemd/system/autovt@.service") == */getty@.service ]] || fail 'Нет входа через TTY'
     for unit in NetworkManager.service bluetooth.service getty@tty1.service power-profiles-daemon.service ananicy-cpp.service; do
