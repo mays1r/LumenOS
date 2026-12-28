@@ -13,6 +13,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import bindings as keys
 import design
 import displays
 
@@ -90,6 +91,7 @@ def resolve(settings):
     if p["wallpaper"] and not Path(p["wallpaper"]).is_absolute():
         raise ValueError("Укажи полный путь к обоям")
     apps.validate(p["shortcuts"], p["autostart"])
+    p["keybindings"] = keys.validate(p["keybindings"])
     displays.kdl(p["outputs"])
     cpu, cards = hardware()
     mode = p["profile_mode"]
@@ -206,7 +208,7 @@ def kdl(p):
         f'    Mod+Alt+{i} repeat=false {{ spawn "{root}/lumen" "shortcut" "{i}"; }}'
         for i in range(1, 10)
     )
-    content = content.replace("@APP_KEYS@", bindings)
+    content = keys.render(content.replace("@APP_KEYS@", bindings), p["keybindings"])
     content += f'''
 spawn-at-startup "{root}/lumen" "session"
 input {{
@@ -269,7 +271,7 @@ def pin_modules(p):
 
     if p["edge"] in ("left", "right") or not p["show_pins"]:
         return {}, ""
-    return apps.pin_modules(p["shortcuts"], shlex.quote(str(ROOT / "lumen")))
+    return apps.pin_modules(p["shortcuts"], shlex.quote(str(ROOT / "lumen")), p)
 
 
 def waybar(p, pins=None):
@@ -315,7 +317,7 @@ def waybar(p, pins=None):
             "format": "󰣇",
             "on-click": lumen + " menu",
             "on-click-right": lumen + " search",
-            "tooltip-format": "Приложения  ·  Win + Пробел",
+            "tooltip-format": "Приложения  ·  " + keys.hint(p, "Mod+Space"),
         },
         "niri/workspaces": {
             "format": "{index}",
@@ -376,7 +378,9 @@ def waybar(p, pins=None):
             "format": "󰒓",
             "on-click": lumen + " quick",
             "on-click-right": lumen,
-            "tooltip-format": "Быстрые настройки  ·  Win + A\nПравая кнопка  ·  Все настройки",
+            "tooltip-format": "Быстрые настройки  ·  "
+            + keys.hint(p, "Mod+A")
+            + "\nПравая кнопка  ·  Все настройки",
         },
     }
 

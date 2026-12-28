@@ -15,6 +15,7 @@ import displays
 import engine as e
 import tide
 import tones
+from bindings import hint as shortcut_hint
 from display_map import DisplayMap
 
 Qt = C.Qt
@@ -516,6 +517,7 @@ class Window(W.QWidget):
         self.rail.setWidget(self.nav)
         menu.addWidget(self.rail, 1)
         self.controls = {}
+        self.deferred = {}
         for i, (name, title, build, _keywords) in enumerate(self.sections):
             item = btn("   " + title, lambda i=i: self.select(i), "nav")
             item.setIcon(icon(name))
@@ -525,9 +527,12 @@ class Window(W.QWidget):
             self.links.addWidget(item)
             page, content = box(gap=10)
             content.setContentsMargins(0, 0, 5, 0)
-            self.building = name
-            build(content)
-            content.addStretch()
+            if name in {"bind", "store", "record", "game", "backup", "livewall"}:
+                self.deferred[name] = (build, content)
+            else:
+                self.building = name
+                build(content)
+                content.addStretch()
             scroll = W.QScrollArea()
             scroll.setWidgetResizable(True)
             scroll.setWidget(page)
@@ -633,6 +638,11 @@ class Window(W.QWidget):
         if self.narrow:
             self.compact_nav.setCurrentIndex(index)
         name, title, _, _ = self.sections[index]
+        if name in self.deferred:
+            build, content = self.deferred.pop(name)
+            self.building = name
+            build(content)
+            content.addStretch()
         self.title.setText(title)
         self.save_btn.setVisible(name in self.controls)
         if name == "screen":
@@ -887,7 +897,11 @@ class Window(W.QWidget):
 
     def halo(self, layout):
         self.nimb = self.switch(
-            layout, "Показывать Нимб", "nimb", "Щелчок или Win + N раскрывает виджеты"
+            layout,
+            "Показывать Нимб",
+            "nimb",
+            "Открыть виджеты щелчком или клавишами   ·   "
+            + shortcut_hint(self.profile, "Mod+N"),
         )
         self.nimb_side = self.option(
             layout,
@@ -1112,7 +1126,7 @@ class Window(W.QWidget):
             layout,
             "Заблокировать сеанс",
             btn(
-                "Win + Alt + L",
+                shortcut_hint(self.profile, "Mod+Alt+L"),
                 lambda: self.safe(
                     lambda: subprocess.Popen([str(e.ROOT / "lumen"), "lock"])
                 ),
@@ -1122,7 +1136,7 @@ class Window(W.QWidget):
             layout,
             "История буфера обмена",
             "clip_history",
-            "Только текст   ·   Win + V",
+            "Только текст   ·   " + shortcut_hint(self.profile, "Mod+V"),
         )
         text = label(
             "История cliphist хранится на диске и может содержать пароли. Выключение останавливает запись LumenOS, но оставляет сохранённые записи.",
@@ -1153,7 +1167,9 @@ class Window(W.QWidget):
 
     def show_login(self):
         subprocess.Popen(tide.preview())
-        self.message.setText("Закрыть предпросмотр — Win + Q")
+        self.message.setText(
+            "Закрыть предпросмотр   ·   " + shortcut_hint(self.profile, "Mod+Q")
+        )
 
     def set_login(self):
         action = "disable" if tide.enabled() else "enable"
@@ -1227,7 +1243,7 @@ class Window(W.QWidget):
                 ("us,ru,ua", "EN / RU / UA"),
                 ("us,de", "EN / DE"),
             ],
-            "Win + Ctrl + Пробел",
+            shortcut_hint(self.profile, "Mod+Ctrl+Space"),
         )
         self.switch(layout, "Переключение через Alt + Shift", "alt_shift")
         self.numeric(layout, "Задержка повтора", "repeat_delay", 100, 1500, " мс", 25)
@@ -1290,7 +1306,7 @@ class Window(W.QWidget):
         )
         layout.addWidget(label("Закреплённые приложения", "subtitle"))
         note = label(
-            "Win + Alt + цифра работает на любом краю экрана. На горизонтальной панели эти же ярлыки видны рядом с Пуском.",
+            "По умолчанию нажми Win + Alt + цифру. Сочетания можно изменить. На горизонтальной панели ярлыки видны рядом с Пуском.",
             "hint",
         )
         note.setWordWrap(True)
@@ -1338,7 +1354,7 @@ class Window(W.QWidget):
             "Браузер в LumenOS",
             "browser",
             [("", "Как в системе")] + sorted(choices.items(), key=lambda t: t[1]),
-            "Win + B",
+            shortcut_hint(self.profile, "Mod+B"),
         )
         combo.setMaximumWidth(290)
         self.default_label = label(
@@ -1371,8 +1387,16 @@ class Window(W.QWidget):
         )
         layout.addWidget(activate)
         layout.addSpacing(12)
-        row(layout, "Терминал", label("Kitty    ·    Win + T", "key"))
-        row(layout, "Файловый менеджер", label("Thunar    ·    Win + E", "key"))
+        row(
+            layout,
+            "Терминал",
+            label("Kitty    ·    " + shortcut_hint(self.profile, "Mod+T"), "key"),
+        )
+        row(
+            layout,
+            "Файловый менеджер",
+            label("Thunar    ·    " + shortcut_hint(self.profile, "Mod+E"), "key"),
+        )
 
     def pick(self, slot):
         dialog = AppPicker(
@@ -1414,7 +1438,9 @@ class Window(W.QWidget):
                 if key in self.apps
                 else G.QIcon()
             )
-            button.setToolTip(title + f"   ·   Win + Alt + {idx}")
+            button.setToolTip(
+                title + "   ·   " + shortcut_hint(self.profile, f"Mod+Alt+{idx}")
+            )
             button.setAccessibleName(f"Ярлык {idx}, {title}")
         while self.jobs.count():
             self.jobs.takeAt(0).widget().deleteLater()
@@ -1843,47 +1869,9 @@ class Window(W.QWidget):
         self.message.setText("Питание   ·   " + e.run("powerprofilesctl", "get"))
 
     def keys(self, layout):
-        row(layout, "Диспетчер задач", label("Ctrl  +  Shift  +  Esc", "key"))
-        row(layout, "Закрыть окно", label("Alt  +  F4", "key"))
-        row(layout, "Меню выключения", label("Ctrl  +  Alt  +  Del", "key"))
-        for keys, title in [
-            ("Пробел", "Пуск"),
-            ("S  /  Win + I", "Настройки"),
-            ("Shift + Enter", "Обои и оформление"),
-            ("T", "Терминал"),
-            ("B", "Браузер"),
-            ("E", "Файлы"),
-            ("A", "Быстрые настройки"),
-            ("N", "Нимб и виджеты"),
-            ("Shift + N", "Подключить Wi-Fi"),
-            ("Shift + M", "Центр уведомлений"),
-            ("V", "История буфера"),
-            ("Ctrl + Пробел", "Смена раскладки"),
-            ("Alt + L", "Заблокировать"),
-            ("Shift + Q", "Меню выключения"),
-            ("Shift + S", "Снимок экрана"),
-            ("Q", "Закрыть окно"),
-            ("W  /  Win + Tab", "Обзор окон"),
-            ("D", "Рабочий стол и обратно"),
-            ("O", "Предыдущий стол"),
-            ("1 … 9", "Рабочее пространство"),
-            ("Ctrl + 1 … 9", "Перенести колонку"),
-            ("Alt + 1 … 9", "Закреплённое приложение"),
-            ("Стрелки", "Фокус окна"),
-            ("Ctrl + стрелки", "Переместить"),
-            ("Shift + стрелки", "Другой экран"),
-            ("F", "На весь экран"),
-            ("Shift + F", "Развернуть колонку"),
-            ("Shift + Пробел", "Плавающее окно"),
-            ("Shift + W", "Вкладки колонки"),
-            ("Z", "Отложить окно на другой стол"),
-            ("Alt + Пробел", "Быстрый поиск"),
-            ("Shift + Esc", "Справка Niri"),
-        ]:
-            line, row_layout = box(True, pad=1)
-            row_layout.addWidget(label(title, "field"), 1)
-            row_layout.addWidget(label("Win  +  " + keys, "key"))
-            layout.addWidget(line)
+        from shortcut_ui import Editor
+
+        self.key_editor = Editor(self, layout)
 
     def updates(self, layout):
         layout.addWidget(label("mays1r  /  LumenOS", "subtitle"))
@@ -1988,6 +1976,8 @@ class Window(W.QWidget):
             self.banner.background = G.QPixmap(str(design.wallpaper(self.profile)))
             self.banner.update()
             self.apply_style()
+        if "keybindings" in changes:
+            self.show_launchers()
         self.message.setText("Настройки сохранены")
 
     def save(self):

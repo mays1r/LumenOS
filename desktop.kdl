@@ -47,6 +47,8 @@ binds {
     Ctrl+Alt+Delete repeat=false hotkey-overlay-title="Меню выключения" { spawn "@ROOT@/lumen" "power"; }
     Ctrl+Shift+Escape repeat=false hotkey-overlay-title="Диспетчер задач" { spawn "@ROOT@/lumen" "monitor"; }
     Mod+A repeat=false hotkey-overlay-title="Быстрые настройки" { spawn "@ROOT@/lumen" "quick"; }
+    Mod+G repeat=false hotkey-overlay-title="Игровой режим" { spawn "@ROOT@/lumen" "game"; }
+    Mod+Shift+R repeat=false hotkey-overlay-title="Запись области или остановка" { spawn "@ROOT@/lumen" "record"; }
     Mod+N repeat=false hotkey-overlay-title="Нимб" { spawn "@ROOT@/lumen" "nimb"; }
     Mod+Shift+N repeat=false hotkey-overlay-title="Подключить Wi-Fi" { spawn "@ROOT@/lumen" "wifi"; }
     Mod+Shift+M repeat=false hotkey-overlay-title="Уведомления" { spawn "@ROOT@/lumen" "settings" "alerts"; }

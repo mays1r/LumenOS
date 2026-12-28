@@ -10,6 +10,7 @@ from PyQt6 import QtGui as G
 from PyQt6 import QtWidgets as W
 
 import engine as e
+from bindings import hint
 from settings import Qt, box, btn, icon, label
 
 
@@ -97,11 +98,16 @@ class Welcome(W.QWidget):
         line.addWidget(desc)
         shortcuts, items = box(True, "card", 13, 6)
         shortcuts.setMinimumHeight(72)
-        for key, title in (
-            ("Win + Пробел", "Пуск"),
-            ("Win + A", "Управление"),
-            ("Win + N", "Нимб"),
-        ):
+        profile = e.read()
+        key_titles = [
+            (hint(profile, k), title)
+            for k, title in (
+                ("Mod+Space", "Пуск"),
+                ("Mod+A", "Управление"),
+                ("Mod+N", "Нимб"),
+            )
+        ]
+        for key, title in key_titles:
             section, labels = box(gap=4)
             labels.addWidget(label(key, "field"))
             labels.addWidget(label(title, "hint"))
@@ -111,7 +117,7 @@ class Welcome(W.QWidget):
         else:
             line.addWidget(
                 label(
-                    "Win + Пробел    Пуск          Win + A    Управление          Win + N    Нимб",
+                    "      ".join(key + "   " + title for key, title in key_titles),
                     "hint",
                 )
             )

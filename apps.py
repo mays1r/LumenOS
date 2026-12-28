@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 import engine as e
+from bindings import hint
 from menu_model import SHORTCUTS, App
 
 BUILTINS = {app.key: app for app in SHORTCUTS}
@@ -138,7 +139,7 @@ def launch_at_login(keys):
             print(exc, flush=True)
 
 
-def pin_modules(keys, executable):
+def pin_modules(keys, executable, profile=None):
     modules = {}
     css = []
     apps = inventory()[0] if any(desktop_id(key) for key in keys) else BUILTINS
@@ -158,6 +159,6 @@ def pin_modules(keys, executable):
             "format": glyph,
             "on-click": f"{executable} shortcut {i}",
             "on-click-right": f"{executable} settings app",
-            "tooltip-format": f"{text}  ·  Win + Alt + {i}",
+            "tooltip-format": f"{text}  ·  " + hint(profile or {}, f"Mod+Alt+{i}"),
         }
     return modules, "\n".join(css)
