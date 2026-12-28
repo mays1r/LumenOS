@@ -70,3 +70,9 @@ pciutils
 mesa
 mesa-utils
 wlsunset
+python-opengl
+wf-recorder>=0.6
+slurp
+ffmpeg
+libpulse
+wayland-utils
