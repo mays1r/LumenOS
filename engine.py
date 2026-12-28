@@ -92,6 +92,12 @@ def resolve(settings):
         raise ValueError("Укажи полный путь к обоям")
     apps.validate(p["shortcuts"], p["autostart"])
     p["keybindings"] = keys.validate(p["keybindings"])
+    if p["record_fps"] not in (24, 30, 60) or p["record_audio"] not in (
+        "off",
+        "mic",
+        "speaker",
+    ):
+        raise ValueError("Проверь параметры записи")
     displays.kdl(p["outputs"])
     cpu, cards = hardware()
     mode = p["profile_mode"]

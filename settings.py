@@ -20,6 +20,7 @@ from display_map import DisplayMap
 
 Qt = C.Qt
 ICONS = {
+    "record": "M2 5h14v14H2z M16 10l6-4v12l-6-4 M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
     "alerts": "M4 17h16l-2-3V9a6 6 0 0 0-12 0v5z M10 20q2 3 4 0 M12 2v1",
     "halo": "M2 12a10 6 0 1 0 20 0a10 6 0 1 0 -20 0 M8 12h8",
     "term": "M3 4h18v16H3z M7 9l3 3-3 3 M13 15h4",
@@ -487,6 +488,12 @@ class Window(W.QWidget):
                 self.applications,
                 "браузер по умолчанию при входе автозапуск автозагрузка закрепить ярлыки сочетания",
             ),
+            (
+                "record",
+                "Запись экрана",
+                self.record_page,
+                "видео захват запись области микрофон h264 экран",
+            ),
             ("term", "Терминал", self.terminal, "kitty fish консоль шрифт"),
             (
                 "alerts",
@@ -657,6 +664,7 @@ class Window(W.QWidget):
                 "screen": "После теста есть 15 секунд на подтверждение",
                 "chip": "Автовыбор проверяет оборудование при входе",
                 "bind": "Win — клавиша Super",
+                "record": "При старте параметры сохраняются, а окно настроек закрывается",
                 "update": "Для обновления всей системы используй Octopi",
                 "panel": "Нимб и часы на рабочем столе настраиваются отдельно",
                 "halo": "Правый щелчок по Нимбу открывает быстрые настройки",
@@ -1867,6 +1875,11 @@ class Window(W.QWidget):
     def balance(self):
         e.run("powerprofilesctl", "set", "balanced")
         self.message.setText("Питание   ·   " + e.run("powerprofilesctl", "get"))
+
+    def record_page(self, layout):
+        from session_ui import Recorder
+
+        self.recorder = Recorder(self, layout)
 
     def keys(self, layout):
         from shortcut_ui import Editor

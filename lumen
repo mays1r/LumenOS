@@ -26,6 +26,8 @@ def main(action):
         "quick",
         "settings",
         "monitor",
+        "record",
+        "game",
         "welcome",
         "search",
         "windows",
@@ -60,6 +62,11 @@ def main(action):
                 sp.Popen([str(ROOT / "lumen"), "welcome"])
             else:
                 sp.Popen([str(ROOT / "lumen"), "settings", "home"])
+    elif action in ("record", "game"):
+        script = "recorder.py" if action == "record" else "game.py"
+        os.execv(
+            "/usr/bin/python3", ["/usr/bin/python3", str(ROOT / script), *sys.argv[2:]]
+        )
     elif action == "monitor":
         import activity
 
@@ -127,6 +134,9 @@ def main(action):
             args.extend(["fish", "-C", 'source "$LUMEN_FISH_INIT"'])
         os.execvp("kitty", args)
     elif action == "lock":
+        import session_state
+
+        session_state.request_stop("record")
         if os.getenv("LUMEN_LIVE") == "1":
             os.execvp(
                 "notify-send",
@@ -251,7 +261,7 @@ def main(action):
         start(sys.argv[2] if len(sys.argv) > 2 else "home")
     else:
         sys.exit(
-            "lumen [settings|monitor|quick|wifi|nimb|menu|shortcut|terminal|video|clipboard|lock|restore|sync|paths|search|windows]"
+            "lumen [settings|monitor|game|record|quick|wifi|nimb|menu|shortcut|terminal|video|clipboard|lock|restore|sync|paths|search|windows]"
         )
 
 

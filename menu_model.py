@@ -93,6 +93,13 @@ SHORTCUTS = (
         (LUMEN, "settings", "bind"),
     ),
     App(
+        ":record",
+        "Запись экрана",
+        "media-record",
+        "видео запись области скринкаст capture",
+        (LUMEN, "settings", "record"),
+    ),
+    App(
         ":camera",
         "Снимок",
         "applets-screenshooter",
